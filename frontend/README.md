@@ -1,1 +1,2 @@
 Frontend readme
+hellooooo, Julieeee!
