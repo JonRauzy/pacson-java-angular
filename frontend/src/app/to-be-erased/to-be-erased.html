@@ -1,0 +1,15 @@
+<div class="tbe">
+    @if (tbeList().length === 0) {
+        <p>Nothing to show</p>
+    } 
+    @else { 
+        <ul>
+            @for (tbe of tbeList(); track tbe.id) {
+                <li>
+                    <p>{{ tbe.id }}: {{ tbe.name }}</p>
+                </li>
+            }
+        </ul>
+    }
+    
+</div>
