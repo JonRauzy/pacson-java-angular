@@ -16,5 +16,3 @@ WORKDIR /app
 COPY --from=build /app/target/pacson-backend /app/pacson-backend
 EXPOSE 8080
 ENTRYPOINT ["/app/pacson-backend"]
-
-
