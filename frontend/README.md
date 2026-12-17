@@ -1,2 +1,0 @@
-Frontend readme
-helloooo Julieee!

@@ -1,0 +1,57 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: SECRET_DB
+      POSTGRES_USER: SECRET_USER
+      POSTGRES_PASSWORD: SECRET_PASSWORD
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"   # exposé seulement pour le dev ; à retirer en prod
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/SECRET_DB
+      SPRING_DATASOURCE_USERNAME: SECRET_USER
+      SPRING_DATASOURCE_PASSWORD: SECRET_PASSWORD
+    depends_on:
+      db:
+        condition: service_healthy
+    # à commenter en prod / à activer en dev pour tester l'API directement
+    ports:
+      - "8080:8080"  
+    # à commenter en prod / à activer en dev pour tester l'API directement
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    # à commenter en prod / à activer en dev pour tester l'API directement
+    ports:
+      - "4200:80" 
+    # à commenter en prod / à activer en dev pour tester l'API directement 
+
+  # --- À décommenter au moment du déploiement (voir le dossier proxy/) ---
+  # proxy:
+  #   image: caddy:2-alpine
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./proxy/Caddyfile:/etc/caddy/Caddyfile
+  #     - caddy_data:/data
+  #   depends_on:
+  #     - frontend
+  #     - backend
+
+volumes:
+  pgdata:
+  # caddy_data:
