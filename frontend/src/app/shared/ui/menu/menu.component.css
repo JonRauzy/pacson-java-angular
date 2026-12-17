@@ -1,0 +1,16 @@
+:host {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-pacson-400);
+  padding: 1rem;
+}
+
+a {
+  display:block;
+  text-align: center;
+  line-height: 4.5rem;
+  font-size: 2.5rem;;
+  font-weight: 500;
+  color:var(--color-pacson-950);
+}
