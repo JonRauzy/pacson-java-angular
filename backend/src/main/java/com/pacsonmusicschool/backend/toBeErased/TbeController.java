@@ -18,13 +18,28 @@ public class TbeController {
 
     @GetMapping
     public List<Tbe> tbe() {
-        List<Tbe> tbeList = new ArrayList<>();
-        for (int i = 0; i < 10; i++) {
-            Tbe tbe = new Tbe();
-            tbe.setId((long)(i+1));
-            tbe.setName("tbe_" + i);
-            tbeList.add(tbe);
-        }
-        return tbeList;
+
+        // TEST //
+        // List<Tbe> tbeList = new ArrayList<>();
+        // for (int i = 0; i < 10; i++) {
+        //     Tbe tbe = new Tbe();
+        //     tbe.setId((long) (i + 1));
+        //     tbe.setName("tbe_" + i);
+        //     tbeList.add(tbe);
+        // }
+        // return tbeList;
+        // TEST //
+        
+        return tbeService.findAll();
+    }
+
+    @GetMapping("/insert") 
+    public List<Tbe> insert() {
+        Tbe tbe = new Tbe();
+  
+        tbe.setName("tbe_insert");
+        tbeService.save(tbe);
+        
+        return tbeService.findAll();
     }
 }
