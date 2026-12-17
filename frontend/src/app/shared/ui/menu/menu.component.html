@@ -1,0 +1,9 @@
+<div class="main-menu flow-root">
+  <button class="float-right" (click)="close.emit()"><svg lucideX size="64" color="var(--color-pacson-950)"></svg></button>
+  <ul class="clear-both">
+    @for (item of menu.header; track item.title) {
+    <li><a class="text-white" [href]="menu.baseUrl + item.url">{{item.title}} </a>
+      </li>
+    }
+  </ul>
+</div>
