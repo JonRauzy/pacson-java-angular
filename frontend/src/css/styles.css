@@ -1,0 +1,23 @@
+/* You can add global styles to this file, and also import other style files */
+
+@import 'tailwindcss';
+@import './fonts.css';
+@import './typography.css';
+
+@theme {
+  --font-sans: "Poppins", "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol";
+  --font-serif: "PlayFair", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --color-pacson-50: #fdfbe9;
+  --color-pacson-100: #faf5c8;
+  --color-pacson-200: #f5ea96;
+  --color-pacson-300: #f0da59;
+  --color-pacson-400: #e8c82a;
+  --color-pacson-500: #d5b119;
+  --color-pacson-600: #b58c12;
+  --color-pacson-700: #8e6712;
+  --color-pacson-800: #755316;
+  --color-pacson-900: #644618;
+  --color-pacson-950: #1f1405;
+}

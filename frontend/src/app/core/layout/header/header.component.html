@@ -1,0 +1,9 @@
+<header class="main-header flex justify-between">
+<a href="https://www.pacsonmusicschool.com/" class="w-18 h-18">
+  <img src="/assets/pacson_logo.webp" alt="Pacson Music School logo.">
+</a>
+<button (click)="menuOpen.set(true)"><svg lucideMenu size="48" color="var(--color-pacson-400)"></svg></button>
+@if(menuOpen()){
+  <app-menu (close)="menuOpen.set(false)"/>
+}
+</header>

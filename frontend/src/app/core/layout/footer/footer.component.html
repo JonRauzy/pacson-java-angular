@@ -1,0 +1,35 @@
+<footer class="main-footer">
+  <ul>
+    @for(section of menu| keyvalue: null; track section.key){
+    <li>
+      <h4 class="text-white mt-4 mb-2">{{sectionFormat(section.key)}}</h4>
+      @if(isArray(section.value)){
+      <p class="flex flex-wrap gap-1">
+        @for(item of section.value; track $index){
+          @if(item.icon){
+            <a [href]="item.url" target="_blank" rel="noopener" [attr.aria-label]="item.title">
+              <svg viewBox="0 0 24 24" class="size-6 fill-current text-pacson-500 hover:text-pacson-400">
+                <path [attr.d]="item.icon" />
+              </svg>
+            </a>
+          }
+          @else {
+            <a [href]="item.url" class="text-amber-200 font-serif" [class]="item.title.trim()">{{item.title.trim()}}</a>
+          }
+        }
+      </p>
+      }
+      @else {
+      <p class="text-amber-200 font-serif whitespace-pre-line">{{section.value}}</p>
+      @if($last){
+      <app-newsletter />
+      }
+      }
+    </li>
+    }
+    <li class="text-amber-200 font-serif mt-2 text-sm">©{{getCurrentYear()}} Pacson Music School. All rights reserved.
+    </li>
+  </ul>
+
+
+</footer>
