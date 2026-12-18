@@ -16,4 +16,8 @@ public class TbeService {
     public List<Tbe> findAll() {
         return tbeRepository.findAll();
     }
+
+    public void save(Tbe tbe) {
+        tbeRepository.save(tbe);
+    }
 }
