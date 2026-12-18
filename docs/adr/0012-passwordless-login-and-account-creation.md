@@ -1,6 +1,6 @@
 # ADR 0012: Passwordless login, teachers created by the admin
 
-Status: Accepted
+Status: Superseded by ADR 0019 (2026-12-18). Kept for history.
 Date: 2026-12-14
 
 ## Context
@@ -13,7 +13,7 @@ Login: the user enters an email, receives a one-time code, then stays logged in 
 
 ## Alternatives considered
 
-- Password plus an invitation link: rejected by the team.
+- Password plus an invitation link: rejected by the team (reversed in ADR 0019).
 - A seeded SYSTEM account: removed, null already means "system" in audit_log and refund.
 - The first admin created by a seeder reading `ADMIN_EMAIL`: proposed, not yet confirmed.
 
@@ -22,3 +22,5 @@ Login: the user enters an email, receives a one-time code, then stays logged in 
 - The email inbox is the only key. Whoever controls it controls the account. An extra step for admins may follow later.
 - Changing an email needs a code on the new address [PENDING].
 - Tables for one-time codes and tokens are designed in Phase 2.
+
+Parts of this ADR that still hold after ADR 0019: public registration creates CUSTOMER accounts only, the admin creates TEACHER accounts, the nullable privacy policy columns and the nullable `updated_by_account_id`.
