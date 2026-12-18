@@ -1,0 +1,16 @@
+<div class="tbe">
+    <h2>To Be Erased</h2>
+    @if (tbeList().length === 0) {
+        <p>Nothing to show</p>
+    } 
+    @else { 
+        <ul>
+            @for (tbe of tbeList(); track tbe.id) {
+                <li>
+                    <p>{{ tbe.id }}: {{ tbe.name }}</p>
+                </li>
+            }
+        </ul>
+    }
+    
+</div>

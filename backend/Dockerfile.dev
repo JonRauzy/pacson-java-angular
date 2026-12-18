@@ -1,0 +1,20 @@
+# ---- Development environment: the backend runs on the JVM (no native compilation) ----
+# Hot reload: dev.sh recompiles in a loop, and spring-boot-devtools restarts the app.
+# Use via docker-compose.dev.yml (source code mounted via bind mount).
+FROM ghcr.io/graalvm/jdk-community:25
+
+# If it fails, replace with the same image than prod :
+#   ghcr.io/graalvm/native-image-community:25
+WORKDIR /app
+
+RUN microdnf install -y maven && microdnf clean all
+
+COPY pom.xml .
+RUN mvn -B dependency:go-offline
+
+COPY src ./src
+COPY dev.sh /app/dev.sh
+# sed : neutralise d'éventuelles fins de ligne Windows (CRLF) dans le script
+RUN sed -i 's/\r$//' /app/dev.sh && chmod +x /app/dev.sh
+
+CMD ["/app/dev.sh"]
