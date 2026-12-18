@@ -1,0 +1,5 @@
+:host { 
+  display:block;
+  padding: 1rem 1.5rem;
+  background-color: var(--color-pacson-950);
+ }
