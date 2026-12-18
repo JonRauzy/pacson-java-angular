@@ -1,4 +1,4 @@
-# Definition of done Elena
+# Definition of done
 
 Purpose: the checklist a ticket must pass before it counts as finished. Last updated: 2026-12-15.
 
