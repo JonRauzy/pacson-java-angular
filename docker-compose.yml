@@ -8,8 +8,10 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    # Only for Dev, to remove in prod
     ports:
-      - "5432:5432"   # exposé seulement pour le dev ; à retirer en prod
+      - "5432:5432"   
+    # Only for Dev, to remove in prod
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
       interval: 5s
@@ -25,19 +27,19 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    # à commenter en prod / à activer en dev pour tester l'API directement
+    # Only for Dev, to remove in prod
     ports:
       - "8080:8080"  
-    # à commenter en prod / à activer en dev pour tester l'API directement
+    # Only for Dev, to remove in prod
 
   frontend:
     build: ./frontend
     depends_on:
       - backend
-    # à commenter en prod / à activer en dev pour tester l'API directement
+    # Only for Dev, to remove in prod
     ports:
       - "4200:80" 
-    # à commenter en prod / à activer en dev pour tester l'API directement 
+    # Only for Dev, to remove in prod 
 
   # --- À décommenter au moment du déploiement (voir le dossier proxy/) ---
   # proxy:

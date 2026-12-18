@@ -1,8 +1,9 @@
-# ---- Image de dev : le backend tourne sur JVM (pas de compilation native) ----
-# Hot reload : dev.sh recompile en boucle et spring-boot-devtools redémarre l'app.
-# À utiliser via docker-compose.dev.yml (montage des sources en bind mount).
+# ---- Development environment: the backend runs on the JVM (no native compilation) ----
+# Hot reload: dev.sh recompiles in a loop, and spring-boot-devtools restarts the app.
+# Use via docker-compose.dev.yml (source code mounted via bind mount).
 FROM ghcr.io/graalvm/jdk-community:25
-# Si le pull échoue, remplacer par la même image que la prod :
+
+# If it fails, replace with the same image than prod :
 #   ghcr.io/graalvm/native-image-community:25
 WORKDIR /app
 

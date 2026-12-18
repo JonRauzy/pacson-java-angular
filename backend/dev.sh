@@ -1,15 +1,14 @@
 #!/bin/sh
-# Compilation initiale puis boucle de surveillance des sources.
-# Polling (et pas inotify) car les bind mounts Windows ne propagent
-# pas les événements filesystem dans le conteneur.
+# Initial compilation, followed by a loop to monitor the sources.
+# Polling (rather than inotify) because Windows bind mounts do not propagate filesystem events into the container.
 set -e
 
 mvn -B -q compile
 touch /tmp/build-marker
 
-# Recompile en tâche de fond quand un .java ou le pom change.
-# spring-boot-devtools détecte le changement de target/classes et
-# redémarre l'application en quelques secondes.
+# Recompiles in the background when a .java file or the POM changes.
+# spring-boot-devtools detects changes to the target or classes and
+# restarts the application in a few seconds.
 (
   while true; do
     sleep 2
