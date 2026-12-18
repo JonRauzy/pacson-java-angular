@@ -1,0 +1,32 @@
+# Overrides de dev. Lancement :
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# Backend : JVM + Maven (Dockerfile.dev), recompilation à chaud + restart via
+#   spring-boot-devtools. Frontend : ng serve avec live reload.
+# La db, les variables d'environnement et depends_on sont hérités de la base.
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/pom.xml:/app/pom.xml
+    develop: !reset null   # le watch (rebuild) du compose de base n'a pas de sens en dev
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    # --poll : les bind mounts Windows ne propagent pas les événements fichiers
+    command: npm start -- --host 0.0.0.0 --poll 2000
+    volumes:
+      - ./frontend:/app
+      # volumes anonymes : gardent node_modules / caches du conteneur,
+      # sinon ils seraient écrasés par ceux de Windows
+      - /app/node_modules
+      - /app/dist
+      - /app/.angular
+    ports: !override       # remplace "4200:80" (nginx) de la base par ng serve
+      - "4200:4200"
+    develop: !reset null
