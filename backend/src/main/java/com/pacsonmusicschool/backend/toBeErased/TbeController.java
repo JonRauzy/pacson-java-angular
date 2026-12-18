@@ -6,7 +6,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.ArrayList;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @RestController
@@ -17,14 +18,16 @@ public class TbeController {
     private final TbeService tbeService;
 
     @GetMapping
-    public List<Tbe> tbe() {
-        List<Tbe> tbeList = new ArrayList<>();
-        for (int i = 0; i < 10; i++) {
-            Tbe tbe = new Tbe();
-            tbe.setId((long)(i+1));
-            tbe.setName("tbe_" + i);
-            tbeList.add(tbe);
-        }
-        return tbeList;
+    public List<Tbe> tbe() {        
+        return tbeService.findAll();
+    }
+
+    @GetMapping("/insert") 
+    public List<Tbe> insert() {
+        Tbe tbe = new Tbe();
+        String date = DateTimeFormatter.ISO_LOCAL_DATE.format(LocalDate.of(2018, 3, 9));  
+        tbe.setName("tbe_" + date);
+        tbeService.save(tbe);
+        return tbeService.findAll();
     }
 }
