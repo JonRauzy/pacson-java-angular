@@ -1,56 +1,68 @@
 # Glossary
 
-Purpose: plain definitions of the technical words used in this project, each with a small example. Last updated: 2026-12-15.
+Purpose: plain definitions of the technical words used in this project, each with a small example. Last updated: 2026-12-18.
 
-| Term | Plain definition | Example |
-|---|---|---|
-| ADR | Architecture Decision Record. A short page that explains one decision, the alternatives and the consequences | `docs/adr/0004-room-rule-on-subject.md` |
-| Account | The login identity of a person. A parent, an adult student, a teacher or the admin has one | Sofia's account holds her children's student rows |
-| Admin override | An admin action that breaks a normal rule, always written to audit_log | Steffi refunds a theme after the 7-day deadline |
-| Anonymise | Replace personal data with neutral values, but keep the row | Anna Smith becomes "anonymised student", the payment stays |
-| Audit log | An insert-only table that records who did what | "PRIMARY_CHANGE on subject 1, actor Steffi" |
-| Backup teacher | A teacher who can replace the primary teacher of a subject | Louis replaces Eva when she is sick |
-| Base class | A Java class that several entities extend so they share fields | One class with `created_at` and `updated_at` |
-| Bundle | Four different themes bought together under one payment | 655 EUR, 4 enrollments |
-| CHECK constraint | A rule the database tests on every insert or update | `ends_at > starts_at` |
-| Composite key | A key made of two columns | Unique (teacher_id, subject_id) |
-| Crow's foot | A way to draw relations: `1`, `0..1`, `0..N` | `account 1 ---- 0..N student` |
-| Dependant | A student managed by the account holder, usually a child | Lea, 9, under Sofia's account |
-| Enrollment | What a student bought for one theme run: a ticket for 4 lessons | Anna's enrollment 30 for run 14 |
-| Entity | A Java class that represents a database table | `Session`, `Payment` |
-| Exclusion constraint | A database rule that refuses rows whose time ranges overlap | Teacher Eva cannot have two sessions at 10:00 |
-| First consultation (FC) | A paid 60-minute meeting with the subject's primary teacher. It must happen before themes can be bought | Anna's Piano FC on 12 January |
-| Flush | The moment Hibernate sends pending changes to the database | A "slot just taken" error appears at flush or commit, not at `save()` |
-| Flyway | A tool that applies numbered SQL files (migrations) to the database in order | `V1__create_tables.sql` |
-| Foreign key (FK) | A column that points to a row in another table | `session.room_id = 3` |
-| GDPR | The EU data protection law | Why we store no sick notes |
-| Hibernate | The library that maps Java classes to database tables | It reads and writes `Session` rows |
-| Hold | A short reservation of a slot while the student pays | PENDING_PAYMENT until 10:15 |
-| Idempotent | Safe to run twice with the same result | The webhook handler runs twice and books once |
-| Index | A lookup structure that makes a query fast. PostgreSQL does not create one for foreign keys automatically | Index on `session_student.enrollment_id` |
-| ISO weekday | Numbering where Monday is 1 and Sunday is 7 | `day_of_week = 2` is Tuesday |
-| JPA | The Java standard for talking to a database through entities. Hibernate implements it | `@Entity` |
-| Lazy loading | Hibernate loads related rows only when you touch them. Looping over many rows can cause the N+1 problem | Loading 100 sessions, then 100 separate queries for their rooms |
-| Migration | One versioned change to the database structure | Adding a column in `V5__add_details.sql` |
-| N+1 problem | One query for a list plus one more query for each row | Calendar endpoint that asks for the room of each session separately |
-| One-time code | A short code sent by email that logs the user in once | Anna enters 482913 and is logged in |
-| Partial unique index | A unique rule that applies only to rows matching a condition | One PRIMARY teacher per subject |
-| Payment intent | Stripe's record of one attempt to collect money (`pi_...`) | Stored in `payment.stripe_payment_intent_id` |
-| Pessimistic lock | A lock that makes other transactions wait for the same row | Locking Anna's student row while booking |
-| Primary key (PK) | The column that identifies one row | `session.id` |
-| Primary teacher | The one teacher who gives the first consultation of a subject | Eva for Piano |
-| Refund | Money returned to the payer, by card or as a voucher | 18500 cents, reason CUSTOMER_CANCEL |
-| Seat | One student's place in one session (`session_student`) | Anna in lesson 2 of run 14 |
-| Seeder | Code that inserts starting data at startup | Creates the first admin |
-| Session | One event with a teacher, a room and a time | Lesson 1 of run 14 |
-| Slot | A free time a student can book. Calculated, never stored | Tuesday 10:00 |
-| Snapshot | A copy of a value at a moment, so later changes do not affect it | `price_paid_cents` keeps the price paid |
-| Stripe Checkout | Stripe's hosted payment page | Anna pays 2125 cents there |
-| Subject | A thing the school teaches. Formerly "course" | Piano, Drums |
-| Theme | One of the 4 parts of a subject | Piano Theme 2 |
-| Theme run | One scheduled edition of a theme with 4 lessons | Run 14 in January |
-| TIMESTAMPTZ | A database type for a real moment in time, with time zone | `starts_at` |
-| Transaction | A group of database changes that all succeed or all fail | Booking creates a payment, an enrollment and 4 seats together |
-| Unlock | The condition for buying themes: FC completed and a review exists | Anna can now buy Piano themes |
-| Voucher | Credit with an expiry date, created by a refund or by the admin | 16375 cents, expires in 12 months |
-| Webhook | A message Stripe sends to our server when something happens | "checkout.session.completed" |
+| Term                    | Plain definition                                                                                                                                                | Example                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| ADR                     | Architecture Decision Record. A short page that explains one decision, the alternatives and the consequences                                                    | `docs/adr/0004-room-rule-on-subject.md`                                      |
+| Account                 | The login identity of a person. A parent, an adult student, a teacher or the admin has one                                                                      | Sofia's account holds her children's student rows                            |
+| Admin override          | An admin action that breaks a normal rule, always written to audit_log                                                                                          | Steffi refunds a theme after the 7-day deadline                              |
+| Anonymise               | Replace personal data with neutral values, but keep the row                                                                                                     | Anna Smith becomes "anonymised student", the payment stays                   |
+| Audit log               | An insert-only table that records who did what                                                                                                                  | "PRIMARY_CHANGE on subject 1, actor Steffi"                                  |
+| Authentication          | Proving who you are. This is the login                                                                                                                          | Anna enters her email and password                                           |
+| Authorization           | What you are allowed to do once logged in. Role rules are in `SecurityConfig`, ownership checks are in the services                                             | A CUSTOMER cannot call `/api/admin/...`, and Marc cannot see Anna's students |
+| Backup teacher          | A teacher who can replace the primary teacher of a subject                                                                                                      | Louis replaces Eva when she is sick                                          |
+| Base class              | A Java class that several entities extend so they share fields                                                                                                  | One class with `created_at` and `updated_at`                                 |
+| BCrypt                  | A slow, one-way method to hash passwords. It adds a random "salt", so two equal passwords give different hashes. It reads only the first 72 bytes of a password | `$2a$10$...` in `account.password_hash`                                      |
+| Branch                  | A separate line of work in Git                                                                                                                                  | `Elena`, `jon`, `julie`, `develop`, `main`                                   |
+| Bundle                  | Four different themes bought together under one payment                                                                                                         | 655 EUR, 4 enrollments                                                       |
+| CHECK constraint        | A rule the database tests on every insert or update                                                                                                             | `ends_at > starts_at`                                                        |
+| Composite key           | A key made of two columns                                                                                                                                       | Unique (teacher_id, subject_id)                                              |
+| Crow's foot             | A way to draw relations: `1`, `0..1`, `0..N`                                                                                                                    | `account 1 ---- 0..N student`                                                |
+| Dependant               | A student managed by the account holder, usually a child                                                                                                        | Lea, 9, under Sofia's account                                                |
+| DTO                     | Data Transfer Object. A small class that carries data to or from the API, so entities are never sent directly                                                   | `LoginDTO` holds the email and password of a login request                   |
+| Enrollment              | What a student bought for one theme run: a ticket for 4 lessons                                                                                                 | Anna's enrollment 30 for run 14                                              |
+| Entity                  | A Java class that represents a database table                                                                                                                   | `Session`, `Payment`                                                         |
+| Exclusion constraint    | A database rule that refuses rows whose time ranges overlap                                                                                                     | Teacher Eva cannot have two sessions at 10:00                                |
+| First consultation (FC) | A paid 60-minute meeting with the subject's primary teacher. It must happen before themes can be bought                                                         | Anna's Piano FC on 12 January                                                |
+| Flush                   | The moment Hibernate sends pending changes to the database                                                                                                      | A "slot just taken" error appears at flush or commit, not at `save()`        |
+| Flyway                  | A tool that applies numbered SQL files (migrations) to the database in order                                                                                    | `V1__create_tables.sql`                                                      |
+| Foreign key (FK)        | A column that points to a row in another table                                                                                                                  | `session.room_id = 3`                                                        |
+| GDPR                    | The EU data protection law                                                                                                                                      | Why we store no sick notes                                                   |
+| Hash                    | A one-way scrambled version of a value that cannot be turned back. We store the hash of a password, so even we cannot read it                                   | The hash of Anna's password, not the password                                |
+| Hibernate               | The library that maps Java classes to database tables                                                                                                           | It reads and writes `Session` rows                                           |
+| Hold                    | A short reservation of a slot while the student pays                                                                                                            | PENDING_PAYMENT until 10:15                                                  |
+| Idempotent              | Safe to run twice with the same result                                                                                                                          | The webhook handler runs twice and books once                                |
+| Index                   | A lookup structure that makes a query fast. PostgreSQL does not create one for foreign keys automatically                                                       | Index on `session_student.enrollment_id`                                     |
+| ISO weekday             | Numbering where Monday is 1 and Sunday is 7                                                                                                                     | `day_of_week = 2` is Tuesday                                                 |
+| JPA                     | The Java standard for talking to a database through entities. Hibernate implements it                                                                           | `@Entity`                                                                    |
+| JWT                     | JSON Web Token. A signed token the backend returns after login. The browser sends it with every request, so the user does not log in again                      | Anna's token is valid for 14 days                                            |
+| Lazy loading            | Hibernate loads related rows only when you touch them. Looping over many rows can cause the N+1 problem                                                         | Loading 100 sessions, then 100 separate queries for their rooms              |
+| Migration               | One versioned change to the database structure                                                                                                                  | Adding a column in `V5__add_details.sql`                                     |
+| Monorepo                | One Git repository that holds several projects                                                                                                                  | `backend/`, `frontend/` and `docs/` in one repo                              |
+| N+1 problem             | One query for a list plus one more query for each row                                                                                                           | Calendar endpoint that asks for the room of each session separately          |
+| One-time code           | A short code sent by email to prove an email address or reset a password. It is not used to log in                                                              | Anna enters 482913 to verify her email                                       |
+| Package by feature      | Grouping code by business area instead of by technical layer. In this project each feature also has one folder per entity                                       | `scheduling/session/Session`, `SessionService`                               |
+| Partial unique index    | A unique rule that applies only to rows matching a condition                                                                                                    | One PRIMARY teacher per subject                                              |
+| Payment intent          | Stripe's record of one attempt to collect money (`pi_...`)                                                                                                      | Stored in `payment.stripe_payment_intent_id`                                 |
+| Pessimistic lock        | A lock that makes other transactions wait for the same row                                                                                                      | Locking Anna's student row while booking                                     |
+| Policy                  | A small class that holds one business rule. It gets plain values and returns a plain answer                                                                     | `RefundPolicy` says Anna gets 18500 cents back                               |
+| Primary key (PK)        | The column that identifies one row                                                                                                                              | `session.id`                                                                 |
+| Primary teacher         | The one teacher who gives the first consultation of a subject                                                                                                   | Eva for Piano                                                                |
+| Pull request (PR)       | A request to merge one branch into another, where a teammate reviews the changes                                                                                | Elena's branch into `develop`, reviewed by Jon                               |
+| Refund                  | Money returned to the payer, by card or as a voucher                                                                                                            | 18500 cents, reason CUSTOMER_CANCEL                                          |
+| Seat                    | One student's place in one session (`session_student`)                                                                                                          | Anna in lesson 2 of run 14                                                   |
+| Seeder                  | Code that inserts starting data at startup                                                                                                                      | Creates the first admin                                                      |
+| Session                 | One event with a teacher, a room and a time                                                                                                                     | Lesson 1 of run 14                                                           |
+| Slot                    | A free time a student can book. Calculated, never stored                                                                                                        | Tuesday 10:00                                                                |
+| Snapshot                | A copy of a value at a moment, so later changes do not affect it                                                                                                | `price_paid_cents` keeps the price paid                                      |
+| Stripe Checkout         | Stripe's hosted payment page                                                                                                                                    | Anna pays 2125 cents there                                                   |
+| Subject                 | A thing the school teaches. Formerly "course"                                                                                                                   | Piano, Drums                                                                 |
+| Theme                   | One of the 4 parts of a subject                                                                                                                                 | Piano Theme 2                                                                |
+| Theme run               | One scheduled edition of a theme with 4 lessons                                                                                                                 | Run 14 in January                                                            |
+| TIMESTAMPTZ             | A database type for a real moment in time, with time zone                                                                                                       | `starts_at`                                                                  |
+| Transaction             | A group of database changes that all succeed or all fail                                                                                                        | Booking creates a payment, an enrollment and 4 seats together                |
+| Unlock                  | The condition for buying themes: FC completed and a review exists                                                                                               | Anna can now buy Piano themes                                                |
+| Verification            | Proving that an email address is yours                                                                                                                          | Anna enters the code sent to her new address                                 |
+| Voucher                 | Credit with an expiry date, created by a refund or by the admin                                                                                                 | 16375 cents, expires in 12 months                                            |
+| Webhook                 | A message Stripe sends to our server when something happens. The endpoint is public, so the signature is checked                                                | "checkout.session.completed"                                                 |
