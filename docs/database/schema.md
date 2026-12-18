@@ -2,7 +2,7 @@
 
 Purpose: facts about every table, column, rule and relation. The reasons behind decisions are in `docs/adr/`. Booking and money flows are in `docs/business-rules.md`.
 
-Last updated: 2026-12-15. Status: design only, no SQL yet. Diagrams are in Figma (crow's foot notation).
+Last updated: 2026-12-18. Status: design only, no SQL yet. Diagrams are in Figma (crow's foot notation). 21 tables.
 
 Lines marked **[PENDING]** were proposed during the design and are not yet confirmed by the team.
 
@@ -18,36 +18,55 @@ Lines marked **[PENDING]** were proposed during the design and are not yet confi
 
 ## The layers
 
-| Layer | Tables | Meaning |
-|---|---|---|
-| People and config | account, student, teacher, school_setting, audit_log | Who uses the app, global settings, history of admin changes |
-| Catalogue | subject, theme, teacher_subject, room | What the school offers. No dates |
-| Calendar | weekly_availability, time_off, theme_run, session, session_student, consultation_review | Who is where, and when |
-| Money | payment, enrollment, refund, voucher, stripe_event | Who paid for what |
+| Layer             | Tables                                                                                  | Meaning                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| People and config | account, student, teacher, verification_code, school_setting, audit_log                 | Who uses the app, proof of email, global settings, history of admin changes |
+| Catalogue         | subject, theme, teacher_subject, room                                                   | What the school offers. No dates                                            |
+| Calendar          | weekly_availability, time_off, theme_run, session, session_student, consultation_review | Who is where, and when                                                      |
+| Money             | payment, enrollment, refund, voucher, stripe_event                                      | Who paid for what                                                           |
 
 Three words are easy to mix up:
+
 - `session` = the event (teacher + room + time). Example: Piano lesson 1 of run 14, Tuesday 18:00-19:30, room A.
 - `session_student` = one student's seat in one session. Run 14 with 10 students has 40 seats (4 sessions x 10).
 - `enrollment` = what the student bought: the "ticket" for the 4 lessons of one theme run.
 
+## Where tables live in code
+
+Packages follow ADR 0018, base package `com.pacsonmusicschool.backend`.
+
+| Package        | Tables                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| `user`         | account (with the `Role` enum), student, teacher                                           |
+| `auth`         | verification_code                                                                          |
+| `catalog`      | subject, theme, room, teacher_subject                                                      |
+| `availability` | weekly_availability, time_off                                                              |
+| `scheduling`   | theme_run, session, session_student (folder `seat`), consultation_review (folder `review`) |
+| `enrollment`   | enrollment                                                                                 |
+| `payment`      | payment, refund, voucher, stripe_event                                                     |
+| `policy`       | school_setting                                                                             |
+| `audit`        | audit_log                                                                                  |
+
 ## Timestamp policy
 
-| Columns | Tables |
-|---|---|
-| created_at + updated_at | account, student, weekly_availability, time_off, session, session_student, theme_run, payment, refund, voucher |
-| created_at only | consultation_review |
-| enrolled_at + updated_at | enrollment (`enrolled_at` is its creation time) |
-| none (admin-only edits, recorded in audit_log) | teacher, teacher_subject, subject, theme, room |
-| special | school_setting (`updated_at`), audit_log (`created_at`), stripe_event (`processed_at`) |
+| Columns                                        | Tables                                                                                                         |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| created_at + updated_at                        | account, student, weekly_availability, time_off, session, session_student, theme_run, payment, refund, voucher |
+| created_at only                                | consultation_review, verification_code                                                                         |
+| enrolled_at + updated_at                       | enrollment (`enrolled_at` is its creation time)                                                                |
+| none (admin-only edits, recorded in audit_log) | teacher, teacher_subject, subject, theme, room                                                                 |
+| special                                        | school_setting (`updated_at`), audit_log (`created_at`), stripe_event (`processed_at`)                         |
 
 Rule: if a customer or teacher can edit the row, the row has `updated_at`. If only the admin edits it, `audit_log` records the change.
 
 ## People and config
 
 ### account
+
 - PK id (int, NOT NULL)
 - email (varchar(254), NOT NULL)
 - email_verified_at (TIMESTAMPTZ, nullable)
+- password_hash (varchar(100), nullable)
 - first_name (varchar(100), NOT NULL)
 - last_name (varchar(100), NOT NULL)
 - telephone (varchar(30), nullable)
@@ -61,15 +80,21 @@ Rule: if a customer or teacher can edit the row, the row has `updated_at`. If on
 - privacy_policy_version (varchar(30), nullable)
 
 RULES
+
 - Unique on `lower(email)`: Anna@x.be and anna@x.be are the same address.
 - CHECK `role <> 'CUSTOMER' OR (privacy_policy_accepted_at IS NOT NULL AND privacy_policy_version IS NOT NULL)`. Teachers and admins accept the policy at first login. The service blocks them until they do.
-- No password is stored. Login uses a one-time code sent by email, then the user stays logged in with a long-lived token. The first successful code sets `email_verified_at`. The token tables are designed in Phase 2 (see open-questions.md).
+- Login is email + password. Only the BCrypt hash is stored in `password_hash` (60 characters, the column has room for more). The plain password is never stored or logged. Example: Anna has `$2a$10$...`. Eva, created by the admin, has `password_hash` NULL until she sets a password, and cannot log in before that.
+- Password length is 8 to 72 characters (BCrypt reads only the first 72 bytes). Checked in the service **[PENDING]**.
+- The first successful verification code sets `email_verified_at`. A login is refused while it is NULL **[PENDING]**.
+- The token after login is a JWT, valid 14 days, not stored in the database **[PENDING]**.
+- In Java, `role` is the enum `Role` in its own file (`user/account/Role.java`). Admin is `role = ADMIN`, not a separate entity. `/api/student` is for CUSTOMER accounts.
 - Public registration creates CUSTOMER accounts only. The admin creates TEACHER accounts (account row + teacher row in one transaction).
-- The first ADMIN is created by a Java seeder at startup, using the environment variable `ADMIN_EMAIL`, only if no admin exists **[PENDING]**.
+- The first ADMIN is created by a Java seeder at startup, using the environment variable `ADMIN_EMAIL`, only if no admin exists. How the first admin gets a password is OPEN **[PENDING]**.
 - Changing the email: a code goes to the new address and the change applies only after it is entered. A notice goes to the old address. `email_verified_at` is set again **[PENDING]**.
-- Anonymising: names replaced, telephone null, email replaced by a unique placeholder, `anonymized_at` set. The row is never deleted.
+- Anonymising: names replaced, telephone null, `password_hash` null, email replaced by a unique placeholder, `anonymized_at` set. The row is never deleted.
 
 ### student
+
 - PK id (int, NOT NULL)
 - FK account_id (int, NOT NULL)
 - first_name (varchar(100), NOT NULL)
@@ -82,6 +107,7 @@ RULES
 - anonymized_at (TIMESTAMPTZ, nullable)
 
 RULES
+
 - CHECK: SELF requires ADULT. DEPENDANT requires UNDER13 or TEENUPTO18.
 - Partial unique (account_id) WHERE relationship = 'SELF': at most one adult per account **[PENDING]**.
 - A parent who does not attend needs no student row.
@@ -94,6 +120,7 @@ RULES
 - Index: (account_id).
 
 ### teacher
+
 - PK id (int, NOT NULL)
 - FK account_id (int, NOT NULL, unique)
 - bio (text, nullable)
@@ -102,10 +129,35 @@ RULES
 - active (boolean, NOT NULL, default true)
 
 RULES
+
 - Created and edited by the admin only. Changes go to audit_log (TEACHER_CREATED, TEACHER_UPDATED, TEACHER_DISABLED).
 - `profile_consent_at` is the consent for showing bio and photo publicly.
 
+### verification_code
+
+- PK id (int, NOT NULL)
+- FK account_id (int, NOT NULL)
+- purpose (varchar(30), NOT NULL, EMAIL_VERIFICATION/EMAIL_CHANGE/PASSWORD_RESET)
+- code_hash (varchar(100), NOT NULL)
+- new_email (varchar(254), nullable, only for EMAIL_CHANGE)
+- expires_at (TIMESTAMPTZ, NOT NULL)
+- used_at (TIMESTAMPTZ, nullable)
+- attempts (int, NOT NULL, default 0, >= 0)
+- created_at (TIMESTAMPTZ, NOT NULL)
+
+RULES
+
+- Only the hash is stored. The plain code exists only in the email.
+- CHECK `purpose <> 'EMAIL_CHANGE' OR new_email IS NOT NULL`.
+- A new request for the same account and purpose marks older unused rows as used.
+- A code is valid if `used_at` IS NULL, `expires_at` is in the future and `attempts` < 5 **[PENDING]**. A code has 6 digits and is valid 10 minutes **[PENDING]**.
+- Example: Anna asks for a reset at 10:00. The row has expires_at 10:10, attempts 0. She types 3 wrong codes, so attempts = 3. The right code at 10:04 sets used_at = 10:04 and the code is spent.
+- A 6-digit code has only 1,000,000 possible values, so a plain hash can be cracked in seconds. The real protection is the attempt limit and the short expiry.
+- A daily job deletes rows that are used or expired.
+- Index (account_id, purpose).
+
 ### school_setting
+
 - PK id (int, NOT NULL)
 - setting_key (varchar(100), NOT NULL, unique)
 - setting_value (int, NOT NULL, >= 0) **[PENDING]**
@@ -114,6 +166,7 @@ RULES
 - FK updated_by_account_id (int, nullable, null = seeded by Flyway or a system job)
 
 RULES
+
 - Unique (setting_key). An unknown or missing key stops the application at startup.
 - Values are whole numbers: minutes, hours, days, months, and prices in cents. Range checks (for example `slot_step_minutes > 0`) are in the service.
 - Keys: slot_step_minutes, booking_min_notice_hours, hold_minutes, consultation_duration_minutes, group_duration_minutes, cancel_hours_consultation, theme_refund_days_before_first_lesson, voucher_validity_months, consultation_price_cents, theme_price_cents, theme_bundle_price_cents.
@@ -121,6 +174,7 @@ RULES
 - Every change writes audit_log (PRICE_CHANGE for prices, SETTING_CHANGE for the rest).
 
 ### audit_log
+
 - PK id (int, NOT NULL)
 - FK actor_account_id (int, nullable, null = system job)
 - action (varchar(50), NOT NULL)
@@ -131,6 +185,7 @@ RULES
 - created_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - Insert only: no update, no delete.
 - Index (entity_type, entity_id), to answer "what happened to this booking".
 - Written for every admin override, every setting or price change, and every admin edit of subject, theme, teacher, teacher_subject, room and theme_run.
@@ -139,16 +194,20 @@ RULES
 ## Catalogue
 
 ### room
+
 - PK id (int, NOT NULL)
 - name (varchar(50), NOT NULL, unique; A, B, C for now)
 - priority (int, NOT NULL, unique; A=1, B=2, C=3)
 - active (boolean, NOT NULL, default true)
 
 RULES
+
 - Free rooms are tried in priority order. Inactive rooms are skipped.
-- Adding room D = one new row with priority 4.
+- If a subject has no required room, `RoomAssignmentPolicy` tries the active rooms in priority order. Example: Piano on Tuesday 18:00 with A busy gets B (priority 2).
+- Adding room D = one new row with priority 4. No code change.
 
 ### subject
+
 - PK id (int, NOT NULL)
 - name (varchar(100), NOT NULL, unique)
 - description (text, nullable)
@@ -156,11 +215,14 @@ RULES
 - active (boolean, NOT NULL, default true)
 
 RULES
+
 - An ACTIVE subject must have exactly one PRIMARY teacher in teacher_subject. An inactive draft may have none.
 - If `required_room_id` is set, every session of the subject uses that room (checked in the service). Example: Drums = room C, Production = room A, Piano = null.
+- `RoomAssignmentPolicy` reads this column. If the required room is busy or inactive, the booking fails. There is no fallback to another room. The policy never contains subject names such as "Drums".
 - Indexes: (required_room_id).
 
 ### theme
+
 - PK id (int, NOT NULL)
 - FK subject_id (int, NOT NULL)
 - position (int, NOT NULL, 1-4)
@@ -169,11 +231,13 @@ RULES
 - active (boolean, NOT NULL, default true)
 
 RULES
+
 - Unique (subject_id, position). CHECK position between 1 and 4.
 - "Exactly four themes per subject" is checked in the service.
 - A theme belongs to the subject, not to a teacher. A new primary teacher teaches the existing themes.
 
 ### teacher_subject
+
 - PK id (int, NOT NULL)
 - FK teacher_id (int, NOT NULL)
 - FK subject_id (int, NOT NULL)
@@ -181,6 +245,7 @@ RULES
 - video_url (varchar(500), nullable)
 
 RULES
+
 - Unique (teacher_id, subject_id): one role per teacher per subject.
 - CHECK role in (PRIMARY, BACKUP).
 - Partial unique (subject_id) WHERE role = 'PRIMARY': at most one primary per subject.
@@ -192,6 +257,7 @@ RULES
 ## Calendar
 
 ### theme_run
+
 - PK id (int, NOT NULL)
 - FK theme_id (int, NOT NULL)
 - min_students (int, NOT NULL, default 10, flexible)
@@ -201,12 +267,14 @@ RULES
 - updated_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - CHECK min_students >= 1. CHECK max_students >= min_students when set.
 - A run has no dates. Its dates are its 4 sessions.
 - Cancelling a run: the service cancels its sessions and seats and enrollments, and creates refund rows with reason RUN_CANCELED.
 - Index (theme_id, status).
 
 ### weekly_availability
+
 - PK id (int, NOT NULL)
 - FK teacher_id (int, NOT NULL)
 - day_of_week (int, NOT NULL, 1-7, ISO: Monday = 1)
@@ -219,6 +287,7 @@ RULES
 - updated_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - CHECK day_of_week between 1 and 7. CHECK end_time > start_time. CHECK valid_until >= valid_from when set.
 - Two windows of the same teacher must not overlap (same weekday, overlapping times, overlapping valid periods). Checked in the service; an exclusion constraint may follow.
 - Several windows per day are fine (Saturday 09:00-12:00 and 14:00-18:00).
@@ -230,6 +299,7 @@ RULES
 - Index (teacher_id, day_of_week).
 
 ### time_off
+
 - PK id (int, NOT NULL)
 - FK teacher_id (int, NOT NULL)
 - starts_at (TIMESTAMPTZ, NOT NULL)
@@ -239,6 +309,7 @@ RULES
 - updated_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - CHECK ends_at > starts_at.
 - The note is visible to the admin and the teacher, never to students. There is no reason field (GDPR).
 - Hard delete is allowed.
@@ -246,6 +317,7 @@ RULES
 - Index (teacher_id, starts_at).
 
 ### session
+
 - PK id (int, NOT NULL)
 - FK teacher_id (int, NOT NULL)
 - FK subject_id (int, NOT NULL)
@@ -260,6 +332,7 @@ RULES
 - updated_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - Unique (theme_run_id, lesson_number). Rows with nulls never clash.
 - CHECK ends_at > starts_at. CHECK lesson_number between 1 and 4 when set.
 - CHECK GROUP_LESSON requires theme_run_id and lesson_number NOT NULL. FIRST_CONSULTATION requires both null.
@@ -268,6 +341,7 @@ RULES
 - Service rules: see `docs/business-rules.md`.
 
 ### session_student
+
 - PK id (int, NOT NULL)
 - FK session_id (int, NOT NULL)
 - FK student_id (int, NOT NULL)
@@ -280,6 +354,7 @@ RULES
 - updated_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - CHECK exactly one of enrollment_id and payment_id is filled. Group seats have enrollment_id. First-consultation seats have payment_id.
 - CHECK hold_expires_at NOT NULL when PENDING_PAYMENT. CHECK canceled_at NOT NULL when CANCELED.
 - Partial unique (session_id, student_id) WHERE status in (PENDING_PAYMENT, BOOKED).
@@ -287,6 +362,7 @@ RULES
 - A group seat's enrollment must belong to the session's run (service check).
 
 ### consultation_review
+
 - PK id (int, NOT NULL)
 - FK session_student_id (int, NOT NULL, unique)
 - FK teacher_id (int, NOT NULL, the author)
@@ -294,6 +370,7 @@ RULES
 - created_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - One review per consultation (unique session_student_id).
 - Service: the session is FIRST_CONSULTATION and COMPLETED, and teacher_id = session.teacher_id.
 - A review is never edited. A correction is an admin override with an audit_log row.
@@ -304,6 +381,7 @@ RULES
 ## Money
 
 ### enrollment
+
 - PK id (int, NOT NULL)
 - FK student_id (int, NOT NULL)
 - FK theme_run_id (int, NOT NULL)
@@ -315,6 +393,7 @@ RULES
 - updated_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - Partial unique (student_id, theme_run_id) WHERE status in (PENDING_PAYMENT, ACTIVE).
 - Sum of price_paid_cents of one payment = payment.amount_cents + payment.voucher_discount_cents.
 - Bundle split: floor(total / 4) for each enrollment, remainder on the last.
@@ -324,6 +403,7 @@ RULES
 - Indexes: (payment_id), (student_id), (theme_run_id, status).
 
 ### payment
+
 - PK id (int, NOT NULL)
 - FK payer_account_id (int, NOT NULL)
 - FK voucher_id (int, nullable, the voucher used)
@@ -339,6 +419,7 @@ RULES
 - updated_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - CHECK status in (PAID, PARTIALLY_REFUNDED, REFUNDED) requires paid_at NOT NULL.
 - CHECK voucher_id is null if and only if voucher_discount_cents = 0.
 - CHECK amount_cents = 0 requires voucher_id NOT NULL.
@@ -348,6 +429,7 @@ RULES
 - Indexes: (payer_account_id), (voucher_id), (status, created_at).
 
 ### refund
+
 - PK id (int, NOT NULL)
 - FK payment_id (int, NOT NULL)
 - refund_method (varchar(20), NOT NULL, STRIPE/VOUCHER)
@@ -361,6 +443,7 @@ RULES
 - updated_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - CHECK STRIPE requires issued_voucher_id null. VOUCHER requires issued_voucher_id NOT NULL and stripe_refund_id null.
 - Service: the sum of SUCCEEDED and PENDING refunds per payment <= amount_cents + voucher_discount_cents.
 - Service: the sum of STRIPE refunds per payment <= amount_cents. The part paid with a voucher can only be refunded as a new voucher.
@@ -368,6 +451,7 @@ RULES
 - Index (payment_id).
 
 ### voucher
+
 - PK id (int, NOT NULL)
 - code (varchar(30), NOT NULL, unique)
 - FK account_id (int, nullable, null = usable by anyone)
@@ -379,6 +463,7 @@ RULES
 - updated_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - CHECK remaining_amount_cents <= initial_amount_cents.
 - One voucher per payment. The rest is paid by card.
 - The remaining amount is deducted at checkout, under a lock on the voucher row, and restored if the payment expires or fails.
@@ -387,12 +472,14 @@ RULES
 - Index (account_id).
 
 ### stripe_event
+
 - PK id (int, NOT NULL)
 - stripe_event_id (varchar(255), NOT NULL, unique)
 - event_type (varchar(100), NOT NULL)
 - processed_at (TIMESTAMPTZ, NOT NULL)
 
 RULES
+
 - Unique (stripe_event_id).
 - The row is inserted first, in the same transaction as the booking confirmation. A duplicate delivery hits the unique key and is skipped.
 
@@ -401,6 +488,7 @@ RULES
 ```
 account 1 ---- 0..N student            (parent has many children, adult has one)
 account 1 ---- 0..1 teacher
+account 1 ---- 0..N verification_code
 account 1 ---- 0..N payment            (payer)
 account 0..1 ---- 0..N voucher         (owner, null = anyone)
 account 0..1 ---- 0..N school_setting  (updated by, null = seeded)
@@ -436,15 +524,15 @@ stripe_event: no relations (standalone log)
 
 Anna (student 1, account 1) has a first consultation in Piano, then buys Theme 2 with a voucher.
 
-| Table | Row |
-|---|---|
-| teacher_subject | (Eva, Piano, PRIMARY, video set), (Louis, Piano, BACKUP) |
-| session 10 | FIRST_CONSULTATION, teacher Eva, subject Piano, room A, 2027-01-12 10:00-11:00, SCHEDULED |
-| session_student 50 | session 10, student Anna, payment 100, status BOOKED |
-| consultation_review 1 | session_student 50, teacher Eva, text written after the session |
-| theme_run 14 | theme "Piano Theme 2", min_students 10, OPEN |
-| voucher 7 | account Anna, initial 16375, remaining 16375, ACTIVE |
-| payment 101 | THEME, amount_cents 2125, voucher_discount_cents 16375, voucher 7 |
-| enrollment 30 | Anna, run 14, payment 101, price_paid_cents 18500, ACTIVE |
-| session_student 60-63 | the 4 sessions of run 14, Anna, enrollment 30, BOOKED |
-| voucher 7 (after) | remaining 0, USED |
+| Table                 | Row                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| teacher_subject       | (Eva, Piano, PRIMARY, video set), (Louis, Piano, BACKUP)                                  |
+| session 10            | FIRST_CONSULTATION, teacher Eva, subject Piano, room A, 2027-01-12 10:00-11:00, SCHEDULED |
+| session_student 50    | session 10, student Anna, payment 100, status BOOKED                                      |
+| consultation_review 1 | session_student 50, teacher Eva, text written after the session                           |
+| theme_run 14          | theme "Piano Theme 2", min_students 10, OPEN                                              |
+| voucher 7             | account Anna, initial 16375, remaining 16375, ACTIVE                                      |
+| payment 101           | THEME, amount_cents 2125, voucher_discount_cents 16375, voucher 7                         |
+| enrollment 30         | Anna, run 14, payment 101, price_paid_cents 18500, ACTIVE                                 |
+| session_student 60-63 | the 4 sessions of run 14, Anna, enrollment 30, BOOKED                                     |
+| voucher 7 (after)     | remaining 0, USED                                                                         |
