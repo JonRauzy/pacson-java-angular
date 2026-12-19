@@ -1,7 +1,4 @@
-package com.pacsonmusicschool.backend.user.student.DTOs;
-
-import com.pacsonmusicschool.backend.user.student.AgeGroup;
-import com.pacsonmusicschool.backend.user.student.Relationship;
+package com.pacsonmusicschool.backend.user.student;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
