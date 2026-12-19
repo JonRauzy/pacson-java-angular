@@ -5,6 +5,8 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.pacsonmusicschool.backend.common.exception.BusinessRuleException;
+import com.pacsonmusicschool.backend.common.exception.ConflictException;
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
 import com.pacsonmusicschool.backend.user.account.AccountRepository;
 
@@ -30,34 +32,33 @@ public class StudentService {
         return toDTO(student);
     }
 
+    // First check validation, then if an adult is already trying to add another adult student. 
     @Transactional
     public StudentResponseDTO createStudent(Integer accountId, StudentRequestDTO request) {
         validateCombination(request.relationship(), request.ageGroup());
-
-        //it will work when account is written by Julie
         
         if (request.relationship() == Relationship.SELF && studentRepository.existsByAccountIdAndRelationship(accountId, Relationship.SELF)) {
-            throw new IllegalArgumentException("An account can only have one student with relationship SELF");
+            throw new ConflictException("This account already has a student with relationship SELF");
         }
 
-
+        //findById will work after Julie writes the accountRepository. For now, we can assume the account exists and is valid.
         Student student = new Student();
-        student.accountRepository.setaccountId(accountId);
+        student.setAccount(accountRepository.findById(accountId).orElseThrow(() -> new NotFoundException("Account not found")));
         student.setFirstName(request.firstName());
         student.setLastName(request.lastName());
         student.setRelationship(request.relationship());
         student.setAgeGroup(request.ageGroup());
-        student.setActive(true);
         return toDTO(studentRepository.save(student));
     }
 
+    //Order here is find(404 if not yours), validate(422 if invalid), update
     @Transactional
-    public StudentResponseDTO updateStudent(Integer accountId, Integer studentId, StudentRequestDTO request) {
+    public StudentResponseDTO updateStudent(Integer accountId, Integer studentId, StudentUpdateRequestDTO request) {
         Student student = findOwnedStudent(accountId, studentId);
+        validateCombination(student.getRelationship(), request.ageGroup());
         student.setFirstName(request.firstName());
         student.setLastName(request.lastName());
         student.setAgeGroup(request.ageGroup());
-        validateCombination(student.getRelationship(), student.getAgeGroup());
         return toDTO(student);
     }
 
@@ -71,9 +72,7 @@ public class StudentService {
     // If that second step fails, Lea is inactive but still booked and still paid. That inconsistent state is the risk.
     @Transactional
     public void deactivateStudent(Integer accountId, Integer studentId) {
-        Student student = findOwnedStudent(accountId, studentId);
-        student.setActive(false);
-        toDTO(studentRepository.save(student));
+        findOwnedStudent(accountId, studentId).setActive(false);
     }
 
 
@@ -95,10 +94,10 @@ public class StudentService {
 
     private void validateCombination(Relationship relationship, AgeGroup ageGroup) {
         if (relationship == Relationship.SELF && ageGroup != AgeGroup.ADULT) {
-            throw new IllegalArgumentException("Self relationship must have age group ADULT");
+            throw new BusinessRuleException("Self relationship must have age group ADULT");
         }
         if (relationship == Relationship.DEPENDENT && ageGroup == AgeGroup.ADULT) {
-            throw new IllegalArgumentException("Dependent relationship cannot have age group ADULT");
+            throw new BusinessRuleException("Dependent relationship cannot have age group ADULT");
         }
     }
 
