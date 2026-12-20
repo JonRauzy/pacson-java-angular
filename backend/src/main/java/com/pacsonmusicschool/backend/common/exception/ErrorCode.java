@@ -1,7 +1,7 @@
 package com.pacsonmusicschool.backend.common.exception;
 
 public enum ErrorCode {
-
+    INTERNAL_ERROR,
     STUDENT_NOT_FOUND,
     ACCOUNT_NOT_FOUND,
     STUDENT_SELF_ALREADY_EXISTS,

@@ -7,7 +7,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.pacsonmusicschool.backend.common.exception.BusinessRuleException;
 import com.pacsonmusicschool.backend.common.exception.ConflictException;
+import com.pacsonmusicschool.backend.common.exception.ErrorCode;
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
+import com.pacsonmusicschool.backend.user.account.Account;
 import com.pacsonmusicschool.backend.user.account.AccountRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -32,18 +34,21 @@ public class StudentService {
         return toDTO(student);
     }
 
-    // First check validation, then if an adult is already trying to add another adult student. 
+    // First validate, then check if account exists,  then if an adult is already trying to add another adult student. 
+    //Todo: needs AccountRepository (Julie)
     @Transactional
     public StudentResponseDTO createStudent(Integer accountId, StudentRequestDTO request) {
         validateCombination(request.relationship(), request.ageGroup());
         
+        Account account = accountRepository.findById(accountId).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found"));
+
         if (request.relationship() == Relationship.SELF && studentRepository.existsByAccountIdAndRelationship(accountId, Relationship.SELF)) {
-            throw new ConflictException("This account already has a student with relationship SELF");
+            throw new ConflictException(ErrorCode.STUDENT_SELF_ALREADY_EXISTS, "An adult student with SELF relationship already exists for this account");
         }
 
-        //findById will work after Julie writes the accountRepository. For now, we can assume the account exists and is valid.
+        
         Student student = new Student();
-        student.setAccount(accountRepository.findById(accountId).orElseThrow(() -> new NotFoundException("Account not found")));
+        student.setAccount(account);
         student.setFirstName(request.firstName());
         student.setLastName(request.lastName());
         student.setRelationship(request.relationship());
@@ -63,23 +68,24 @@ public class StudentService {
     }
 
     /**
- * Marks a student as inactive. The row is kept (soft delete), because enrolments
- * and payments still refer to it.
- *
- * This method only flips the flag. Controllers do not call it directly. Flow:
- * 1. The frontend asks enrolment for a preview ("2 enrolments will be canceled")
- *    and shows a warning.
- * 2. The user confirms. EnrolmentService cancels the student's enrolments and
- *    triggers refunds where eligible.
- * 3. EnrolmentService then calls this method, inside the same transaction, so
- *    we never end with a student who is inactive but still booked and paid.
- *
- * Why not call enrolment from here: user must not depend on enrolment or payment
- * (flow: payment -> enrolment -> scheduling -> catalog).
- *
- * Safe to call twice (second call changes nothing).
- * Throws NotFoundException if the student does not exist or belongs to another account.
- */
+     * Marks a student as inactive. The row is kept (soft delete), because enrolments
+     * and payments still refer to it.
+     *
+     * This method only flips the flag. Controllers do not call it directly. Flow:
+     * 1. The frontend asks enrolment for a preview ("2 enrolments will be canceled")
+     *    and shows a warning.
+     * 2. The user confirms. EnrolmentService cancels the student's enrolments and
+     *    triggers refunds where eligible.
+     * 3. EnrolmentService then calls this method, inside the same transaction, so
+     *    we never end with a student who is inactive but still booked and paid.
+     *
+     * Why not call enrolment from here: user must not depend on enrolment or payment
+     * (flow: payment -> enrolment -> scheduling -> catalog).
+     *
+     * Safe to call twice (second call changes nothing).
+     * Throws NotFoundException if the student does not exist or belongs to another account.
+     */
+    @Transactional
     public void deactivateStudent(Integer accountId, Integer studentId) {
         findOwnedStudent(accountId, studentId).setActive(false);
     }
@@ -87,7 +93,7 @@ public class StudentService {
 
     private Student findOwnedStudent(Integer accountId, Integer studentId) {
         return studentRepository.findByIdAndAccountId(studentId, accountId)
-        .orElseThrow(() -> new NotFoundException("Student not found"));
+        .orElseThrow(() -> new NotFoundException(ErrorCode.STUDENT_NOT_FOUND, "Student not found or does not belong to this account"));
     }
 
     private StudentResponseDTO toDTO(Student student) {
@@ -103,10 +109,10 @@ public class StudentService {
 
     private void validateCombination(Relationship relationship, AgeGroup ageGroup) {
         if (relationship == Relationship.SELF && ageGroup != AgeGroup.ADULT) {
-            throw new BusinessRuleException("Self relationship must have age group ADULT");
+            throw new BusinessRuleException(ErrorCode.STUDENT_SELF_MUST_BE_ADULT, "Self relationship must have age group ADULT");
         }
         if (relationship == Relationship.DEPENDENT && ageGroup == AgeGroup.ADULT) {
-            throw new BusinessRuleException("Dependent relationship cannot have age group ADULT");
+            throw new BusinessRuleException(ErrorCode.STUDENT_DEPENDENT_CANNOT_BE_ADULT, "Dependent relationship cannot have age group ADULT");
         }
     }
 
