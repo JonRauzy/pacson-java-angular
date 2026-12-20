@@ -62,15 +62,24 @@ public class StudentService {
         return toDTO(student);
     }
 
-    // Deactivating a student is started from enrolment, not from user. 
-    // EnrolmentService cancels the student's enrolments, triggers refunds where eligible, then calls StudentService.deactivate. 
-    // user never depends on enrolment or payment. 
-    // The frontend shows a warning first, using a preview call that returns how many enrolments would be canceled.
-    // Keeps all all cancel-and-refund logic in one place
-    // the endpoint for "deactivate student" lives in the enrolment package 
-    // or Flag only: deactivate(Lea) flips active to false. Her two enrolments are still there. A separate step, called by the frontend or a scheduled job, must find them and cancel and refund them. 
-    // If that second step fails, Lea is inactive but still booked and still paid. That inconsistent state is the risk.
-    @Transactional
+    /**
+ * Marks a student as inactive. The row is kept (soft delete), because enrolments
+ * and payments still refer to it.
+ *
+ * This method only flips the flag. Controllers do not call it directly. Flow:
+ * 1. The frontend asks enrolment for a preview ("2 enrolments will be canceled")
+ *    and shows a warning.
+ * 2. The user confirms. EnrolmentService cancels the student's enrolments and
+ *    triggers refunds where eligible.
+ * 3. EnrolmentService then calls this method, inside the same transaction, so
+ *    we never end with a student who is inactive but still booked and paid.
+ *
+ * Why not call enrolment from here: user must not depend on enrolment or payment
+ * (flow: payment -> enrolment -> scheduling -> catalog).
+ *
+ * Safe to call twice (second call changes nothing).
+ * Throws NotFoundException if the student does not exist or belongs to another account.
+ */
     public void deactivateStudent(Integer accountId, Integer studentId) {
         findOwnedStudent(accountId, studentId).setActive(false);
     }
