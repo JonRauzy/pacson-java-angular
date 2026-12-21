@@ -1,57 +1,57 @@
-package com.pacsonmusicschool.backend.user.student;
+// package com.pacsonmusicschool.backend.user.student;
 
-import java.time.Instant;
+// import java.time.Instant;
 
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+// import org.hibernate.annotations.CreationTimestamp;
+// import org.hibernate.annotations.UpdateTimestamp;
 
-import com.pacsonmusicschool.backend.user.account.Account;
+// import com.pacsonmusicschool.backend.user.account.Account;
 
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+// import jakarta.persistence.*;
+// import lombok.Getter;
+// import lombok.NoArgsConstructor;
+// import lombok.Setter;
 
-@Entity
-@Table(name = "student")   
-@Getter
-@Setter
-@NoArgsConstructor
-public class Student {
+// @Entity
+// @Table(name = "student")   
+// @Getter
+// @Setter
+// @NoArgsConstructor
+// public class Student {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
+//     @Id
+//     @GeneratedValue(strategy = GenerationType.IDENTITY)
+//     private Integer id;
 
-    @Column(name = "first_name", nullable = false, length = 100)
-    private String firstName;
+//     @Column(name = "first_name", nullable = false, length = 100)
+//     private String firstName;
 
-    @Column(name = "last_name", nullable = false, length = 100)
-    private String lastName;
+//     @Column(name = "last_name", nullable = false, length = 100)
+//     private String lastName;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private Relationship relationship;
+//     @Enumerated(EnumType.STRING)
+//     @Column(nullable = false, length = 20)
+//     private Relationship relationship;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private AgeGroup ageGroup;
+//     @Enumerated(EnumType.STRING)
+//     @Column(nullable = false, length = 20)
+//     private AgeGroup ageGroup;
 
-    @Column(nullable = false)
-    private boolean active = true;
+//     @Column(nullable = false)
+//     private boolean active = true;
     
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "account_id", nullable = false)
-    private Account account;
+//     @ManyToOne(fetch = FetchType.LAZY, optional = false)
+//     @JoinColumn(name = "account_id", nullable = false)
+//     private Account account;
 
-    @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+//     @CreationTimestamp
+//     @Column(name = "created_at", nullable = false, updatable = false)
+//     private Instant createdAt;
 
-    @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+//     @UpdateTimestamp
+//     @Column(name = "updated_at", nullable = false)
+//     private Instant updatedAt;
 
-    @Column(name = "anonymized_at")
-    private Instant anonymizedAt;
-}
+//     @Column(name = "anonymized_at")
+//     private Instant anonymizedAt;
+// }
