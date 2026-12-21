@@ -35,3 +35,4 @@ build/
 ### DEV TEAM ###
 .env
 env.properties
+app.local
