@@ -5,12 +5,10 @@ import com.pacsonmusicschool.backend.user.account.DTOs.AccountBaseDTO;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountRequestDTO;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/account")
@@ -19,34 +17,116 @@ public class AccountController {
     private final AccountService service;
 
     // Constructor.
-    public AccountController(AccountService service){
+    public AccountController(AccountService service) {
         this.service = service;
     }
 
 
     // GET ALL ACCOUNT (list of accounts) SIMPLE
+    @GetMapping
+    public ResponseEntity<List<AccountBaseDTO>> findAllAccounts() {
+        List<AccountBaseDTO> accounts = service.findAllAccounts();
+        return ResponseEntity.ok().body(accounts);
+    }
+
     // GET ALL ACCOUNT (list of accounts) WITH RELATIONAL DATABSE (usefull?)
 
-    // GET ACCOUNT BY ID (id)
 
-    // GET ALL ACTIVE ACCOUNT
-    // GET ALL INACTIVE ACCOUNT
+    // GET BASE ACCOUNT BY ID (id)
+    @GetMapping("/{id}")
+    public ResponseEntity<AccountBaseDTO> findAccountById(@PathVariable Long id) {
+        AccountBaseDTO account = service.findAccountById(id);
+        return ResponseEntity.ok().body(account);
+    }
 
-    // GET ACCOUNT BY ROLE(string)
+    // GET ALL ACTIVE ACCOUNTS
+    @GetMapping("/active")
+    public ResponseEntity<List<AccountBaseDTO>> findActiveAccounts() {
+        List<AccountBaseDTO> accounts = service.findActiveAccounts();
+        return ResponseEntity.ok().body(accounts);
+    }
 
-    // SET INACTIVE ACCOUNT(id)
+    // GET ALL INACTIVE ACCOUNTS
+    @GetMapping("/inactive")
+    public ResponseEntity<List<AccountBaseDTO>> findInactiveAccounts() {
+        List<AccountBaseDTO> accounts = service.findInactiveAccounts();
+        return ResponseEntity.ok().body(accounts);
+    }
 
-    // SET ACTIVE ACCOUNT (id)
+    // GET BASE ACCOUNT BY ROLE(string)
+    private Role parseRole(String str) {
+        if (str == null) {
+            return null;
+        }
+        // is str is not a value of Role throw exception
+        try {
+            return Role.valueOf(str.toUpperCase());
+        } catch (IllegalArgumentException _) {
+            return null;
+        }
+    }
+ @GetMapping("/role/{role}")
+    public ResponseEntity<?> findAccountsWithRole(@PathVariable String role) {
+        Role _role = this.parseRole(role);
+        if (_role == null){
+            return ResponseEntity.badRequest().body("The role " + role + " does not exists.");
+        }
+        List<AccountBaseDTO> accounts = service.findAccountsWithRole(_role);
+        return ResponseEntity.ok().body(accounts);
+    }
+    // GET BASE ACCOUNT BY EMAIL
+    @GetMapping("/email/{email}")
+    public ResponseEntity<?> findAccountWithEmail(@PathVariable String email) {
+        if (email == null || !email.matches("^[^@]+@[^@]+\\.[^@]+$")) {
+            return ResponseEntity.badRequest().body("Invalid email " + email + ".");
+        }
+        AccountBaseDTO account = service.findAccountByEmail(email);
+        return ResponseEntity.ok().body(account);
+
+    }
+
+    // PUT ACTIVE/INACTIVE ACCOUNT(id)
+    @PutMapping("/{id}/{isActive}")
+    public ResponseEntity<?> switchAccountActive(@PathVariable Long id, @PathVariable Boolean isActive){
+        if(isActive){
+            return service.setAccountActive(id);
+        }
+        else{
+            return service.setAccountInactive(id);
+        }
+    }
+
+    // PUT UPDATE ACCOUNT
+    @PutMapping("/update")
+    public ResponseEntity<AccountBaseDTO> updateAccount(@Valid @RequestBody AccountRequestDTO accountDTO) {
+        AccountBaseDTO newAccount = service.updateAccount(accountDTO);
+        // ResponseEntity.created(...)  => HTTP status 201 Created
+        // URI.create("/api/v1/account/" + created.getId()) => E.g. /api/v1/account/42
+        //.body(created) JSON DTO object.
+        return ResponseEntity.ok(newAccount);
+    }
 
     // CREATE ACCOUNT (object)
     // POST
+    /*
+    Body to sent.
+    {
+        "firstName": "Julie",
+            "lastName": "Dupont",
+            "email": "julie@test.com",
+            "telephone": "0612345678",
+            "role": "STUDENT",
+            "privacyPolicyAcceptedAt": true,
+            "privacyPolicyVersion": "1.0"
+    }
+    */
     @PostMapping("/create")
-    public ResponseEntity<AccountBaseDTO>createAccount(@Valid @RequestBody AccountRequestDTO accountDTO){
+    public ResponseEntity<AccountBaseDTO> createAccount(@Valid @RequestBody AccountRequestDTO accountDTO) {
         AccountBaseDTO newAccount = service.createAccount(accountDTO);
         // ResponseEntity.created(...)  => HTTP status 201 Created
-        // URI.create("/api/v1/user/" + created.getId()) => E.g. /api/v1/user/42
+        // URI.create("/api/v1/account/" + created.getId()) => E.g. /api/v1/account/42
         //.body(created) JSON DTO object.
-        return ResponseEntity.created(URI.create("/api/v1/user/" + newAccount.getId())).body(newAccount);
+        return ResponseEntity.created(URI.create("/api/v1/account/" + newAccount.getId())).body(newAccount);
     }
 
     // UPDATE ACCOUNT (object)

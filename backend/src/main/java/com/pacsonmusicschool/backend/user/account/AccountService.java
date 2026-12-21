@@ -1,16 +1,14 @@
 package com.pacsonmusicschool.backend.user.account;
 
-import com.pacsonmusicschool.backend.user.account.AccountRepository;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountBaseDTO;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountRequestDTO;
-import com.pacsonmusicschool.backend.user.account.DTOs.AccountDeepDTO;
-import com.pacsonmusicschool.backend.user.account.AccountMapper;
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
-import com.pacsonmusicschool.backend.user.account.Role;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -24,61 +22,7 @@ public class AccountService {
         this.mapper = mapper;
     }
 
-    // GET ALL ACCOUNT (list of accounts) SIMPLE
-    public List<AccountBaseDTO> findAllAccounts() {
-        List<Account> accounts = repo.findAll();
-        return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
-    }
-
-    /*
-    // GET ALL ACCOUNT (list of accounts) WITH RELATIONAL DATABSE (usefull?)
-    public List<AccountDeepDTO> findAllDeepAccounts(){
-        List<Account> accounts = repo.findAll();
-        return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
-    }
-
-    // GET ACCOUNT BY ID (id)
-    public AccountDeepDTO getAccountById(Long id){
-        Account account = repo.findById(id).orElseThrow(()-> new NotFoundException("Account", id));
-        return mapper.toDeepResponseDTO(account);
-    }
-
-    // GET ALL ACTIVE ACCOUNT
-    public List<AccountBaseDTO> getActiveAccounts(){
-        List<Account> accounts = repo.findByActive(true);
-        return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
-    }
-    // GET ALL INACTIVE ACCOUNT
-    public List<AccountBaseDTO> getActiveAccounts(){
-        List<Account> accounts = repo.findByActive(false);
-        return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
-    }
-
-    // GET ACCOUNT BY ROLE(string)
-    public List<AccountBaseDTO> getAccountsByRole(Role role){
-        List<Account> accounts = repo.findByRole(false);
-        return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
-    }
-
-    // SET INACTIVE ACCOUNT(id)
-    public AccountBaseDTO setAccountActive(id){
-        Account account = repo.findById(id).orElseThrow(()-> new NotFoundException("Account", id));
-        account.setActive(false);
-        // in controller ResponseEntity.ok(body)
-    }
-
-    // SET ACTIVE ACCOUNT (id)
-    public AccountBaseDTO setAccountActive(id){
-        Account account = repo.findById(id).orElseThrow(()-> new NotFoundException("Account", id));
-        account.setActive(false);
-        // in controller ResponseEntity.ok(body)
-    }
-
-
-
-
-    // UPDATE ACCOUNT (object)
-    */
+    // UTILITY METHODS.
     private Role parseRole(String str) {
         if (str == null) {
             return Role.STUDENT;
@@ -90,6 +34,114 @@ public class AccountService {
             return Role.STUDENT;
         }
     }
+
+    // FIND ALL ACCOUNT (list of accounts) SIMPLE
+    public List<AccountBaseDTO> findAllAccounts() {
+        List<Account> accounts = repo.findAll();
+        return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
+    }
+
+    /*
+    // FIND ALL ACCOUNT (list of accounts) WITH RELATIONAL DATABASE (usefull?)
+    public List<AccountDeepDTO> findAllDeepAccounts(){
+        List<Account> accounts = repo.findAll();
+        return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
+    }*/
+
+    // FIND BASE ACCOUNT BY ID (id)
+    // TODO deep
+    public AccountBaseDTO findAccountById(Long id) {
+        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException("Account", id));
+        return mapper.toResponseDTO(account);
+    }
+
+    // FIND ACCOUNT BY EMAIL
+    public AccountBaseDTO findAccountByEmail(String email) {
+        Account account = repo.findByEmail(email).orElseThrow(() -> new NotFoundException("Account", email));
+        return mapper.toResponseDTO(account);
+    }
+
+    // FIND ALL ACTIVE ACCOUNTS
+    public List<AccountBaseDTO> findActiveAccounts() {
+        List<Account> accounts = repo.findByActiveTrue();
+        return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
+    }
+
+    // FIND ALL INACTIVE ACCOUNTS
+    public List<AccountBaseDTO> findInactiveAccounts() {
+        List<Account> accounts = repo.findByActiveFalse();
+        return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
+    }
+
+    // FIND ACCOUNTS BY ROLE(Role)
+    public List<AccountBaseDTO> findAccountsWithRole(Role role) {
+        List<Account> accounts = repo.findByRole(role);
+        return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
+    }
+
+    // SET ACTIVE ACCOUNT (id)
+    public ResponseEntity setAccountActive(Long id) {
+        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException("Account", id));
+        account.setActive(true);
+        account.setAnonymizedAt(null);
+        repo.save(account);
+        return ResponseEntity.ok(mapper.toResponseDTO(account));
+    }
+
+    // SET INACTIVE ACCOUNT(id)
+    public ResponseEntity setAccountInactive(Long id) {
+        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException("Account", id));
+        account.setActive(false);
+        account.setAnonymizedAt(Instant.now());
+        repo.save(account);
+        return ResponseEntity.ok(mapper.toResponseDTO(account));
+    }
+
+    // SET ROLE ACCOUNT.
+    public AccountBaseDTO setAccountRole(Long id, String str) {
+        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException("Account", id));
+        Role role = this.parseRole(str);
+        account.setRole(role);
+        account.setUpdatedAt(Instant.now());
+        repo.save(account);
+        return mapper.toResponseDTO(account);
+    }
+
+
+    // UPDATE ACCOUNT (object)
+    /*{
+  "firstName": "Julie",
+  "lastName": "Dupont",
+  "telephone": "0612345678",
+  "email": "julie@test.com",
+  "role": "STUDENT",
+  "active": true,
+  "anonymizedAt": null,
+  "createdAt": "2026-12-21T12:09:55.560442Z",
+  "emailVerifiedAt": null,
+  "id": 1,
+  "lastLoginAt": null,
+  "privacyPolicyAcceptedAt": "2026-12-21T12:09:55.456832Z",
+  "privacyPolicyVersion": "1",
+  "updatedAt": "2026-12-21T15:19:51.576152Z"
+}
+*/
+    public AccountBaseDTO updateAccount(AccountRequestDTO accountDTO) {
+        Long _id = accountDTO.getId();
+        if (_id == null) {
+            return null;
+        } else {
+            Account account = repo.findById(_id).orElseThrow(() -> new NotFoundException("Account", _id));
+            account.setFirstName(accountDTO.getFirstName());
+            account.setLastName(accountDTO.getLastName());
+            account.setTelephone(accountDTO.getTelephone());
+            account.setEmail(accountDTO.getEmail());
+            account.setUpdatedAt(Instant.now());
+            repo.save(account);
+            return mapper.toResponseDTO(account);
+        }
+    }
+
 
     // CREATE ACCOUNT (object)
     public AccountBaseDTO createAccount(AccountRequestDTO accountDTO) {
@@ -108,8 +160,6 @@ public class AccountService {
                 accountDTO.getTelephone(),
                 accountDTO.getEmail(),
                 role);
-
-        account.setCreatedAt(Instant.now());
         account.setActive(false);
         // == Privacy == //
         // Boolean PrivacyPolicyAcceptedAt.

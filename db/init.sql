@@ -1,4 +1,4 @@
--- CREATE DATABASE "pacson_app";
+CREATE DATABASE "pacson_app";
 
 DROP TABLE IF EXISTS tbe;
 

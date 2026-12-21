@@ -1,10 +1,10 @@
 package com.pacsonmusicschool.backend.user.account.DTOs;
 import lombok.Data;
 
-import java.time.Instant;
 
 @Data
 public class AccountRequestDTO {
+    private Long id;
     private String firstName;
     private String lastName;
     private String email;

@@ -11,5 +11,7 @@ public class NotFoundException extends NoSuchElementException {
     public NotFoundException(String entity, Long id){
         super(entity + " with id: " + id +" does not exist.");
     }
-
+    public NotFoundException(String entity, String email){
+        super(entity + " with email: " + email +" does not exist.");
+    }
 }
