@@ -28,6 +28,10 @@ public class TbeController {
         String date = DateTimeFormatter.ISO_LOCAL_DATE.format(LocalDate.of(2018, 3, 9));  
         tbe.setName("tbe_" + date);
         tbeService.save(tbe);
+  
+        tbe.setName("tbe_insert");
+        tbeService.save(tbe);
+        
         return tbeService.findAll();
     }
 }
