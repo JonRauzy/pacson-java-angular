@@ -1,2 +1,5 @@
 .env
 /_DATA
+
+.vscode
+.idea
