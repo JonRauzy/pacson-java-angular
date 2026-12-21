@@ -1,19 +1,19 @@
-package com.pacsonmusicschool.backend.user.student;
+// package com.pacsonmusicschool.backend.user.student;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+// import jakarta.validation.constraints.NotBlank;
+// import jakarta.validation.constraints.NotNull;
+// import jakarta.validation.constraints.Size;
 
-public record StudentUpdateRequestDTO(
+// public record StudentUpdateRequestDTO(
     
-    @NotBlank
-    @Size(max = 100)
-    String firstName, 
+//     @NotBlank
+//     @Size(max = 100)
+//     String firstName, 
 
-    @NotBlank
-    @Size(max = 100)
-    String lastName, 
+//     @NotBlank
+//     @Size(max = 100)
+//     String lastName, 
     
-    @NotNull
-    AgeGroup ageGroup) {
-}
+//     @NotNull
+//     AgeGroup ageGroup) {
+// }
