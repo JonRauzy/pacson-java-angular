@@ -13,7 +13,6 @@ import java.util.List;
 public class SubjectController {
 
     private final SubjectService service;
-    private final SubjectService service;
 
     public SubjectController(SubjectService service) {
         this.service = service;
@@ -26,40 +25,16 @@ public class SubjectController {
         return ResponseEntity.ok().body(subjects);
     }
 
-    // GET BASE SUBJECT BY ID (id)
+    // GET SUBJECT BY ID (id)
     @GetMapping("/{id}")
     public ResponseEntity<Subject> findSubjectById(@PathVariable Long id) {
         Subject subject = service.findSubjectById(id);
         return ResponseEntity.ok().body(subject);
     }
 
-    // UPDATE SUBJECT
-    @PutMapping("/update")
-    public ResponseEntity<Subject> updateSubject(@Valid @RequestBody Subject subject) {
-        Subject updatedSubject = service.updateSubject(subject);
-        return ResponseEntity.ok(updatedSubject);
-    }
-}
-
-
-
-
     // CREATE SUBJECT (object)
-    // POST
-    /*
-    Body to sent.
-    {
-        "firstName": "Julie",
-            "lastName": "Dupont",
-            "email": "julie@test.com",
-            "telephone": "0612345678",
-            "role": "STUDENT",
-            "privacyPolicyAcceptedAt": true,
-            "privacyPolicyVersion": "1.0"
-    }
-    */
     @PostMapping("/create")
-    public ResponseEntity<Subject> createSubject(@Valid @RequestBody SubjectRequestDTO subjectDTO) {
+    public ResponseEntity<Subject> createSubject(@Valid @RequestBody Subject subjectDTO) {
         Subject newSubject = service.createSubject(subjectDTO);
         // ResponseEntity.created(...)  => HTTP status 201 Created
         // URI.create("/api/v1/subject/" + created.getId()) => E.g. /api/v1/subject/42
@@ -68,6 +43,17 @@ public class SubjectController {
     }
 
     // UPDATE SUBJECT (object)
+    @PutMapping("/update")
+    public ResponseEntity<Subject> updateSubject(@Valid @RequestBody Subject subjectDTO) {
+        Subject updatedSubject = service.updateSubject(subjectDTO);
+        return ResponseEntity.ok().body(updatedSubject);
+    }
 
+    // DELETE SUBJECT (id)
+    @DeleteMapping("/delete/{{id}}")
+    public ResponseEntity deleteSubject(@PathVariable Long id) {
+        Subject deletedSubject = service.deleteSubject(id);
+        return ResponseEntity.ok().body(deletedSubject.getName() + " is deleted");
+    }
 
 }

@@ -115,6 +115,7 @@ public class AccountController {
             "lastName": "Dupont",
             "email": "julie@test.com",
             "telephone": "0612345678",
+            "password": 
             "role": "STUDENT",
             "privacyPolicyAcceptedAt": true,
             "privacyPolicyVersion": "1.0"

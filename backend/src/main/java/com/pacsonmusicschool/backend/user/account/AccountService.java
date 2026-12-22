@@ -118,6 +118,7 @@ public class AccountService {
     @Transactional
     public AccountBaseDTO createAccount(AccountRequestDTO accountDTO) {
         // Account.
+        // TODO PASSWORD
         /*
           this.firstName = firstName;
         this.lastName = lastName;
