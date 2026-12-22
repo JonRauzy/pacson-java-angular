@@ -19,7 +19,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    @Value("${app.cors-config.url}")
+    @Value("${app.corsconfig.url}")
     private String corsConfigURL;
 
     @Bean
