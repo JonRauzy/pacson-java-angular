@@ -12,6 +12,7 @@ public class AccountBaseDTO {
     private String email;
     private Instant emailVerifiedAt;
     private String telephone;
+    private String profileUrl;
     private String role;
     private Boolean active;
     private Instant createdAt;

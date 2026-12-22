@@ -9,6 +9,7 @@ public class AccountRequestDTO {
     private String lastName;
     private String email;
     private String telephone;
+    private String profileUrl;
     private String role;
     private Boolean privacyPolicyAcceptedAt;
     private String privacyPolicyVersion;
