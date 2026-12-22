@@ -1,6 +1,6 @@
 # GDPR register
 
-Purpose: which personal data the app holds, who sees it, and what happens on erasure. Last updated: 2026-12-15.
+Purpose: which personal data the app holds, who sees it, and what happens on erasure. Last updated: 2026-12-18.
 
 Retention periods are UNKNOWN. The school has not stated them yet (see open-questions.md).
 
@@ -10,23 +10,25 @@ Retention periods are UNKNOWN. The school has not stated them yet (see open-ques
 - Rows that carry money or history are never deleted. People are anonymised.
 - No medical data is stored anywhere. Teacher time off has no reason field. The time-off note is for non-medical comments only. Sick notes are not stored.
 - Card data is never seen or stored. Payment happens on Stripe's page.
-- No password is stored. Login uses a one-time code sent by email.
+- Passwords are never stored. Only a BCrypt hash is stored (`account.password_hash`). Verification codes are stored hashed.
 
 ## Personal data by table
 
-| Table | Personal data | Who sees it | On erasure |
-|---|---|---|---|
-| account | name, email, telephone, policy acceptance date and version, last login | The owner, the admin | Anonymised: names replaced, telephone null, email replaced by a unique placeholder |
-| student | first name, last name, relationship, age group | The account owner, the admin, the teacher of a booked session | Anonymised |
-| teacher | bio, photo, consent date | Public (bio and photo, with consent), the admin | Anonymised through the account. Profile data removed |
-| time_off | free-text note (non-medical) | The teacher and the admin only, never students | Kept (no financial value), note cleared if the teacher is erased |
-| consultation_review | text written by the teacher about the student | The teacher, the admin. Student or parent visibility: UNKNOWN | Deleted |
-| session, session_student | who attended which lesson | The teacher of the session, the admin, the student | Kept. The student is anonymised |
-| payment, refund | amounts, dates, Stripe ids, payer account | The admin, the payer | Kept (financial record). The payer is anonymised |
-| voucher | code, balance, owner account | The owner, the admin | The admin refunds the remaining credit manually, then the voucher is set CANCELED **[PENDING]** |
-| audit_log | actor account id, action, reason (never medical) | The admin | Kept. The actor is anonymised through the account |
-| stripe_event | Stripe event id and type, no personal data | Developers | Kept |
-| login codes and tokens (Phase 2) | hashed code, hashed token | Nobody | Deleted when expired or revoked. Design OPEN |
+| Table                    | Personal data                                                                         | Who sees it                                                   | On erasure                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| account                  | name, email, telephone, password hash, policy acceptance date and version, last login | The owner, the admin (never the hash)                         | Anonymised: names replaced, telephone null, email replaced by a unique placeholder, `password_hash` set to NULL |
+| student                  | first name, last name, relationship, age group                                        | The account owner, the admin, the teacher of a booked session | Anonymised                                                                                                      |
+| teacher                  | bio, photo, consent date                                                              | Public (bio and photo, with consent), the admin               | Anonymised through the account. Profile data removed                                                            |
+| time_off                 | free-text note (non-medical)                                                          | The teacher and the admin only, never students                | Kept (no financial value), note cleared if the teacher is erased                                                |
+| consultation_review      | text written by the teacher about the student                                         | The teacher, the admin. Student or parent visibility: UNKNOWN | Deleted                                                                                                         |
+| session, session_student | who attended which lesson                                                             | The teacher of the session, the admin, the student            | Kept. The student is anonymised                                                                                 |
+| payment, refund          | amounts, dates, Stripe ids, payer account                                             | The admin, the payer                                          | Kept (financial record). The payer is anonymised                                                                |
+| voucher                  | code, balance, owner account                                                          | The owner, the admin                                          | The admin refunds the remaining credit manually, then the voucher is set CANCELED **[PENDING]**                 |
+| audit_log                | actor account id, action, reason (never medical)                                      | The admin                                                     | Kept. The actor is anonymised through the account                                                               |
+| stripe_event             | Stripe event id and type, no personal data                                            | Developers                                                    | Kept                                                                                                            |
+| verification_code        | hashed code, new email (for an email change)                                          | Nobody                                                        | Deleted when used or expired, and on account erasure                                                            |
+
+Login tokens (JWT) are not stored in the database in the first version.
 
 ## Minors
 
@@ -37,10 +39,11 @@ Retention periods are UNKNOWN. The school has not stated them yet (see open-ques
 
 ## Erasure steps
 
-1. Anonymise the account and its students.
-2. Delete consultation_review rows of those students.
-3. Refund remaining voucher credit manually, then set the vouchers CANCELED **[PENDING]**.
-4. Keep sessions, session_student rows, payments, refunds and audit_log rows (financial and reporting records).
+1. Anonymise the account (including `password_hash` = NULL) and its students.
+2. Delete verification_code rows of the account.
+3. Delete consultation_review rows of those students.
+4. Refund remaining voucher credit manually, then set the vouchers CANCELED **[PENDING]**.
+5. Keep sessions, session_student rows, payments, refunds and audit_log rows (financial and reporting records).
 
 ## Consent
 

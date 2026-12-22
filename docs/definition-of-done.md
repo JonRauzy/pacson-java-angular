@@ -1,15 +1,23 @@
 # Definition of done
 
-Purpose: the checklist a ticket must pass before it counts as finished. Last updated: 2026-12-15.
+Purpose: the checklist a ticket must pass before it counts as finished. Last updated: 2026-12-18.
 
-Items marked (team) come from the project rules. Items marked (proposed) come from design conversations and are not yet agreed.
+Items marked (team) are agreed. Items marked (proposed) come from design conversations and apply only when the ticket touches that area.
 
-## For every ticket
+## Team minimum (team)
 
-- [ ] The code works and is merged after review. Jon reviews all Java code (team).
-- [ ] Documentation is updated. Documentation is part of the definition of done (team).
-- [ ] Configuration comes from environment variables. No secrets in Git (team).
-- [ ] Method signatures shared with other developers were agreed before the work started (team).
+A ticket is done when:
+
+- [ ] The feature is tested and works.
+- [ ] `.\mvnw.cmd clean compile` passes.
+- [ ] Jon has reviewed the PR.
+- [ ] The PR goes from your own branch to `develop`.
+- [ ] Configuration comes from environment variables. No secrets in Git.
+- [ ] Method signatures shared with other developers were agreed before the work started.
+
+## When relevant (proposed)
+
+Docs are updated in the same PR when the ticket changes a rule, a table or an endpoint.
 
 ## When the ticket changes the database (proposed)
 
@@ -31,6 +39,11 @@ Items marked (team) come from the project rules. Items marked (proposed) come fr
 - [ ] `docs/gdpr-register.md` is updated.
 - [ ] Erasure still works: the new data is anonymised or deleted.
 - [ ] No medical information is stored.
+
+## When the ticket touches login or passwords (proposed)
+
+- [ ] Only the BCrypt hash is stored. No password in logs, DTO responses or error messages.
+- [ ] Codes are stored hashed, with expiry and an attempt limit.
 
 ## When the ticket touches money (proposed)
 
