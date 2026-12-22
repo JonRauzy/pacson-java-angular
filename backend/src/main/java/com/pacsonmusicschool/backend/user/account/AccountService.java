@@ -1,11 +1,16 @@
 package com.pacsonmusicschool.backend.user.account;
 
+import com.pacsonmusicschool.backend.common.exception.ConflictException;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountBaseDTO;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountRequestDTO;
 import com.pacsonmusicschool.backend.common.exception.builder.ErrorCode;
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
+import com.pacsonmusicschool.backend.user.student.*;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 
 import java.time.Instant;
 import java.util.List;
@@ -15,11 +20,13 @@ import java.util.stream.Collectors;
 public class AccountService {
 
     private final AccountRepository repo;
+    private final StudentService studentService;
     private final AccountMapper mapper;
 
-    public AccountService(AccountRepository repo, AccountMapper mapper) {
+    public AccountService(AccountRepository repo, AccountMapper mapper, StudentService studentService) {
         this.repo = repo;
         this.mapper = mapper;
+        this.studentService = studentService;
     }
 
     // UTILITY METHODS.
@@ -107,44 +114,8 @@ public class AccountService {
         return mapper.toResponseDTO(account);
     }
 
-
-    // UPDATE ACCOUNT (object)
-    /*{
-  "firstName": "Julie",
-  "lastName": "Dupont",
-  "telephone": "0612345678",
-  "email": "julie@test.com",
-  "role": "STUDENT",
-  "active": true,
-  "anonymizedAt": null,
-  "createdAt": "2026-12-21T12:09:55.560442Z",
-  "emailVerifiedAt": null,
-  "id": 1,
-  "lastLoginAt": null,
-  "privacyPolicyAcceptedAt": "2026-12-21T12:09:55.456832Z",
-  "privacyPolicyVersion": "1",
-  "updatedAt": "2026-12-21T15:19:51.576152Z"
-}
-*/
-    public AccountBaseDTO updateAccount(AccountRequestDTO accountDTO) {
-        Long _id = accountDTO.getId();
-        if (_id == null) {
-            return null;
-        } else {
-            Account account = repo.findById(_id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + _id));
-            account.setFirstName(accountDTO.getFirstName());
-            account.setLastName(accountDTO.getLastName());
-            account.setTelephone(accountDTO.getTelephone());
-            account.setProfileUrl(accountDTO.getProfileUrl());
-            account.setEmail(accountDTO.getEmail());
-            account.setUpdatedAt(Instant.now());
-            repo.save(account);
-            return mapper.toResponseDTO(account);
-        }
-    }
-
-
     // CREATE ACCOUNT (object)
+    @Transactional
     public AccountBaseDTO createAccount(AccountRequestDTO accountDTO) {
         // Account.
         /*
@@ -170,7 +141,56 @@ public class AccountService {
             account.setPrivacyPolicyVersion("1");
         }
 
-        Account accountSaved = repo.save(account);
-        return mapper.toResponseDTO(accountSaved);
+        try {
+            // saveAndFlush forces an immediate INSERT to the DB and retrieves the generated id before calling createStudent.
+            Account accountSaved = repo.saveAndFlush(account);
+            // Create a student if type == STUDENT
+            if (accountSaved.getRole() == Role.STUDENT) {
+                StudentRequestDTO studentDTO = new StudentRequestDTO(accountSaved.getFirstName(), accountSaved.getLastName(), Relationship.SELF, AgeGroup.ADULT);
+                // TODO check if
+                StudentResponseDTO studentSaved =  studentService.createStudent(accountSaved.getId(), studentDTO);
+                return mapper.toResponseDTO(accountSaved);
+            }
+            // TODO Create a teacher id type == TEACHER
+            return mapper.toResponseDTO(accountSaved);
+        } catch (DataIntegrityViolationException e) {
+            throw new DataIntegrityViolationException(e.getMessage());
+        }
     }
+
+    // UPDATE ACCOUNT (object)
+    /*{
+          "firstName": "Julie",
+          "lastName": "Dupont",
+          "telephone": "0612345678",
+          "profileUrl": "lqsnflesn",
+          "email": "julie@test.com",
+          "role": "STUDENT",
+          "active": true,
+          "anonymizedAt": null,
+          "createdAt": "2026-12-21T12:09:55.560442Z",
+          "emailVerifiedAt": null,
+          "id": 1,
+          "lastLoginAt": null,
+          "privacyPolicyAcceptedAt": "2026-12-21T12:09:55.456832Z",
+          "privacyPolicyVersion": "1",
+          "updatedAt": "2026-12-21T15:19:51.576152Z"
+    }*/
+    public AccountBaseDTO updateAccount(AccountRequestDTO accountDTO) {
+        Long _id = accountDTO.getId();
+        if (_id == null) {
+            return null;
+        } else {
+            Account account = repo.findById(_id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + _id));
+            account.setFirstName(accountDTO.getFirstName());
+            account.setLastName(accountDTO.getLastName());
+            account.setTelephone(accountDTO.getTelephone());
+            account.setProfileUrl(accountDTO.getProfileUrl());
+            account.setEmail(accountDTO.getEmail());
+            account.setUpdatedAt(Instant.now());
+            repo.save(account);
+            return mapper.toResponseDTO(account);
+        }
+    }
+
 }
