@@ -57,7 +57,7 @@ public class AccountService {
 
     // FIND ACCOUNT BY EMAIL
     public AccountBaseDTO findAccountByEmail(String email) {
-        Account account = repo.findByEmail(email).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + email));
+        Account account = repo.findByEmail(email).orElseThrow(() -> new NotFoundException(ErrorCode.EMAIL_NOT_FOUND, "Account not found: " + email));
         return mapper.toResponseDTO(account);
     }
 
