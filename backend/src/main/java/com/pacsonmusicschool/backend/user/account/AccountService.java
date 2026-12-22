@@ -135,6 +135,7 @@ public class AccountService {
             account.setFirstName(accountDTO.getFirstName());
             account.setLastName(accountDTO.getLastName());
             account.setTelephone(accountDTO.getTelephone());
+            account.setProfileUrl(accountDTO.getProfileUrl());
             account.setEmail(accountDTO.getEmail());
             account.setUpdatedAt(Instant.now());
             repo.save(account);
