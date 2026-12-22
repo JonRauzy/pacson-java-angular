@@ -2,13 +2,13 @@ package com.pacsonmusicschool.backend.user.account;
 
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountBaseDTO;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountRequestDTO;
+import com.pacsonmusicschool.backend.common.exception.ErrorCode;
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -51,13 +51,13 @@ public class AccountService {
     // FIND BASE ACCOUNT BY ID (id)
     // TODO deep
     public AccountBaseDTO findAccountById(Long id) {
-        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException("Account", id));
+        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
         return mapper.toResponseDTO(account);
     }
 
     // FIND ACCOUNT BY EMAIL
     public AccountBaseDTO findAccountByEmail(String email) {
-        Account account = repo.findByEmail(email).orElseThrow(() -> new NotFoundException("Account", email));
+        Account account = repo.findByEmail(email).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + email));
         return mapper.toResponseDTO(account);
     }
 
@@ -81,7 +81,7 @@ public class AccountService {
 
     // SET ACTIVE ACCOUNT (id)
     public ResponseEntity setAccountActive(Long id) {
-        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException("Account", id));
+        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
         account.setActive(true);
         account.setAnonymizedAt(null);
         repo.save(account);
@@ -90,7 +90,7 @@ public class AccountService {
 
     // SET INACTIVE ACCOUNT(id)
     public ResponseEntity setAccountInactive(Long id) {
-        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException("Account", id));
+        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
         account.setActive(false);
         account.setAnonymizedAt(Instant.now());
         repo.save(account);
@@ -99,7 +99,7 @@ public class AccountService {
 
     // SET ROLE ACCOUNT.
     public AccountBaseDTO setAccountRole(Long id, String str) {
-        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException("Account", id));
+        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
         Role role = this.parseRole(str);
         account.setRole(role);
         account.setUpdatedAt(Instant.now());
@@ -131,7 +131,7 @@ public class AccountService {
         if (_id == null) {
             return null;
         } else {
-            Account account = repo.findById(_id).orElseThrow(() -> new NotFoundException("Account", _id));
+            Account account = repo.findById(_id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + _id));
             account.setFirstName(accountDTO.getFirstName());
             account.setLastName(accountDTO.getLastName());
             account.setTelephone(accountDTO.getTelephone());
