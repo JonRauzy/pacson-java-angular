@@ -15,9 +15,6 @@ public record StudentRequestDTO(
     String lastName, 
 
     @NotNull
-    Relationship relationship, 
-
-    @NotNull
-    AgeGroup ageGroup
+    StudentType studentType, 
 ) {
 }
