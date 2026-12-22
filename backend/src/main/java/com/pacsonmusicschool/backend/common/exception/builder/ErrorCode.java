@@ -1,4 +1,4 @@
-package com.pacsonmusicschool.backend.common.exception;
+package com.pacsonmusicschool.backend.common.exception.builder;
 
 public enum ErrorCode {
     INTERNAL_ERROR,
@@ -7,5 +7,6 @@ public enum ErrorCode {
     EMAIL_NOT_FOUND,
     STUDENT_SELF_ALREADY_EXISTS,
     STUDENT_SELF_MUST_BE_ADULT,
-    STUDENT_DEPENDENT_CANNOT_BE_ADULT
+    STUDENT_DEPENDENT_CANNOT_BE_ADULT,
+    BAD_CREDENTIAL
 }

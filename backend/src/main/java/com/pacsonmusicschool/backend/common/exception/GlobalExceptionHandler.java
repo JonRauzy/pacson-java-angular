@@ -3,6 +3,8 @@ package com.pacsonmusicschool.backend.common.exception;
 
 import java.time.Instant;
 
+import com.pacsonmusicschool.backend.common.exception.builder.ApiException;
+import com.pacsonmusicschool.backend.common.exception.builder.ErrorCode;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -41,6 +43,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setProperty("code", ErrorCode.INTERNAL_ERROR.name());
         problem.setProperty("timestamp", Instant.now());
         return problem;
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ProblemDetail handleBadCredentialsException(BadCredentialsException ex) {
+        log.warn("BadCredentialsException: {}", ex.getMessage());
+        return build(HttpStatus.UNAUTHORIZED, ex);
     }
 
     private ProblemDetail build(HttpStatus status, ApiException ex) {

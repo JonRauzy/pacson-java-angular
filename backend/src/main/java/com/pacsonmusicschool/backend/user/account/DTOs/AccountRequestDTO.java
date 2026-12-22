@@ -8,6 +8,7 @@ public class AccountRequestDTO {
     private String firstName;
     private String lastName;
     private String email;
+    private String password;
     private String telephone;
     private String profileUrl;
     private String role;
