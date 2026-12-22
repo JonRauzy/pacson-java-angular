@@ -50,6 +50,10 @@ public class Account {
     @Column(name="telephone", length=32)
     private String telephone;
 
+    // PROFILE URL (varchar(150) , nullable)
+    @Column(name="profile_url", length=150)
+    private String profileUrl;
+
     // ROLE (varchar(20), NOT NULL, STUDENT/TEACHER/ADMIN, default STUDENT)
     @Enumerated(EnumType.STRING)
     @Column(name="role", nullable=false, length=50)
