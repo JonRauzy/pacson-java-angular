@@ -7,9 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.pacsonmusicschool.backend.common.exception.ConflictException;
-import com.pacsonmusicschool.backend.common.exception.ErrorCode;
+import com.pacsonmusicschool.backend.common.exception.builder.ErrorCode;
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
-import com.pacsonmusicschool.backend.user.account.Account;
 import com.pacsonmusicschool.backend.user.account.AccountRepository;
 
 import lombok.RequiredArgsConstructor;

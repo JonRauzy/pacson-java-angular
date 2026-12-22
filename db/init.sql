@@ -17,5 +17,17 @@ INSERT INTO tbe (name) VALUES
 ('Hugolin'),
 ('Barnabé');
 
+INSERT INTO account (first_name, last_name, email, password, telephone, profile_url, role, privacy_policy_accepted_at, privacy_policy_version) VALUES
+('Jean', 'Dupont', 'jean.dupont@example.com', '$2a$10$hashedpassword1', '+32 470 11 22 33', 'https://cdn.example.com/avatars/jean.png', 'USER', true, '1.0'),
+('Marie', 'Lemaire', 'marie.lemaire@example.com', '$2a$10$hashedpassword2', '+32 470 22 33 44', 'https://cdn.example.com/avatars/marie.png', 'ADMIN', true, '1.0'),
+('Sophie', 'Martin', 'sophie.martin@example.com', '$2a$10$hashedpassword3', '+33 612 34 56 78', 'https://cdn.example.com/avatars/sophie.png', 'USER', true, '2.1'),
+('Lucas', 'Bernard', 'lucas.bernard@example.com', '$2a$10$hashedpassword4', '+32 475 33 44 55', NULL, 'USER', false, NULL),
+('Emma', 'Petit', 'emma.petit@example.com', '$2a$10$hashedpassword5', '+32 476 44 55 66', 'https://cdn.example.com/avatars/emma.png', 'MODERATOR', true, '2.1'),
+('Thomas', 'Durand', 'thomas.durand@example.com', '$2a$10$hashedpassword6', '+32 477 55 66 77', 'https://cdn.example.com/avatars/thomas.png', 'USER', true, '1.0'),
+('Camille', 'Moreau', 'camille.moreau@example.com', '$2a$10$hashedpassword7', '+32 478 66 77 88', NULL, 'USER', false, '1.0'),
+('Antoine', 'Simon', 'antoine.simon@example.com', '$2a$10$hashedpassword8', '+32 479 77 88 99', 'https://cdn.example.com/avatars/antoine.png', 'ADMIN', true, '2.1'),
+('Léa', 'Laurent', 'lea.laurent@example.com', '$2a$10$hashedpassword9', '+32 471 88 99 00', 'https://cdn.example.com/avatars/lea.png', 'USER', true, '2.0'),
+('Nicolas', 'Michel', 'nicolas.michel@example.com', '$2a$10$hashedpassword10', '+32 472 99 00 11', NULL, 'USER', false, NULL);
+
 -- -- Resynchronise la séquence après l'insertion d'IDs explicites
 -- SELECT setval(pg_get_serial_sequence('tbe', 'id'), COALESCE((SELECT MAX(id) FROM tbe), 1));
