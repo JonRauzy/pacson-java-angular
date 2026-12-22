@@ -25,13 +25,9 @@ public class TbeController {
     @GetMapping("/insert") 
     public List<Tbe> insert() {
         Tbe tbe = new Tbe();
-        String date = DateTimeFormatter.ISO_LOCAL_DATE.format(LocalDate.of(2018, 3, 9));  
+        String date = DateTimeFormatter.ISO_LOCAL_DATE.format(LocalDate.now());  
         tbe.setName("tbe_" + date);
-        tbeService.save(tbe);
-  
-        tbe.setName("tbe_insert");
-        tbeService.save(tbe);
-        
+        tbeService.save(tbe);        
         return tbeService.findAll();
     }
 }
