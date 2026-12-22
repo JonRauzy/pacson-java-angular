@@ -1,13 +1,20 @@
 package com.pacsonmusicschool.backend.security;
 
+import com.pacsonmusicschool.backend.security.filters.JwtAuthenticationFilter;
+import com.pacsonmusicschool.backend.security.filters.LoggingFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -18,6 +25,8 @@ import java.util.List;
 @EnableWebSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
+    private final JwtAuthenticationFilter jwtFilter;
+    private final LoggingFilter loggingFilter;
 
     @Value("${app.corsconfig.url}")
     private String corsConfigURL;
@@ -35,10 +44,49 @@ public class SecurityConfig {
     }
 
     @Bean
+    public PasswordEncoder passwordEncoder(){
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) {
         return httpSecurity
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/swagger-ui/**").permitAll()
+                        .requestMatchers("/v3/api-docs/**").permitAll()
+
+                        // TODO permissions are to be determined
+
+                        // TODO remove when we will write secured endpoints
+                        // You can uncoment this will authorise every request you test regardless
+                        // what the other requestMatcher are suppose to do
+//                        .requestMatchers("/api/v1/**").permitAll()
+                        // remove when we will write secured endpoints
+
+                        // TBE
+                        .requestMatchers(HttpMethod.GET, "/api/v1/tbe").authenticated()
+                        // AUTH
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
+
+                        // ACCOUNT
+                        .requestMatchers(HttpMethod.GET, "/api/v1/account").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/account/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/account").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/account/**").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/account/**").permitAll()
+                )
+                .logout(logout-> logout
+                        .logoutUrl("/api/v1/auth/logout")
+                        .logoutSuccessUrl("/api/v1/tbe")
+                )
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(loggingFilter, JwtAuthenticationFilter.class)
                 .build();
     }
 }

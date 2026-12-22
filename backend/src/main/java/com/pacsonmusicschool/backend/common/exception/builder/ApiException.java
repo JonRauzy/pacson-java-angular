@@ -1,4 +1,4 @@
-package com.pacsonmusicschool.backend.common.exception;
+package com.pacsonmusicschool.backend.common.exception.builder;
 
 public abstract class ApiException extends RuntimeException {
 

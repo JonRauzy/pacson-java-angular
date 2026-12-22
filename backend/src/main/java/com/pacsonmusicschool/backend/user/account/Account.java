@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+
 @Entity
 @Table(name = "account")
 @Getter
@@ -42,6 +43,11 @@ public class Account {
     @NotBlank(message="Last name is required")
     @Column(name="last_name", nullable=false, length=100)
     private String lastName;
+
+    // PassWord (varchar(255))
+    @NotBlank(message="Password is required")
+    @Column(name="passord", length=255)
+    private String password;
 
     // TELEPHONE (varchar(30), nullable)
     // => according to me must be required.
