@@ -1,20 +1,26 @@
-// package com.pacsonmusicschool.backend.user.student;
+package com.pacsonmusicschool.backend.user.student;
 
-// import org.springframework.web.bind.annotation.RequestMapping;
-// import org.springframework.web.bind.annotation.RestController;
-// import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 
-// import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-// @RestController
-// @RequestMapping("/api/students")    
-// @RequiredArgsConstructor
-// @Tag(name = "Student", description = "Endpoints for managing students")
-// public class StudentController {
+import lombok.RequiredArgsConstructor;
 
-//     private final StudentService studentService;
+@RestController
+@RequestMapping("/api/student/students")    
+@RequiredArgsConstructor
 
-//     public
+public class StudentController {
+
+    private final StudentService studentService;
+
+    @GetMapping
+    public List<StudentResponseDTO> list(@RequestHeader("X-Account-Id") Long accountId) {
+        return studentService.findStudentsByAccountId(accountId);
+    }
 
 
-// }
+}

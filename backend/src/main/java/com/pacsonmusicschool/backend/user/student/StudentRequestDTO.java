@@ -15,6 +15,6 @@ public record StudentRequestDTO(
     String lastName, 
 
     @NotNull
-    StudentType studentType, 
+    StudentType studentType
 ) {
 }
