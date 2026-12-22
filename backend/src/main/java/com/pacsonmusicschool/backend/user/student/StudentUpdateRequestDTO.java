@@ -12,8 +12,6 @@ public record StudentUpdateRequestDTO(
 
     @NotBlank
     @Size(max = 100)
-    String lastName, 
-    
-    @NotNull
-    AgeGroup ageGroup) {
+    String lastName
+){
 }
