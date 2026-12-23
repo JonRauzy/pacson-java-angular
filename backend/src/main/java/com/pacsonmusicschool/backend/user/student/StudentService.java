@@ -38,24 +38,14 @@ public class StudentService {
     // First validate, then check if account exists,  then if an adult is already trying to add another adult student. 
 
     @Transactional
-    public StudentResponseDTO createStudent(Long accountId, StudentRequestDTO request) {
+    public StudentResponseDTO createChildStudent(Long accountId, CreateChildRequestDTO request) {
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found"));
 
-        if (request.studentType() == StudentType.ADULT && studentRepository.existsByAccountIdAndStudentType(accountId, StudentType.ADULT)) {
-            throw new ConflictException(ErrorCode.STUDENT_ALREADY_EXISTS, "An adult student already exists for this account");
-        }
-
-        
         Student student = new Student();
         student.setAccount(account);
-        if (request.studentType() == StudentType.ADULT) {
-            student.setFirstName(account.getFirstName());
-            student.setLastName(account.getLastName());
-        } else {
-            student.setFirstName(request.firstName());
-            student.setLastName(request.lastName());
-        }
-        student.setStudentType(request.studentType());
+        student.setFirstName(request.firstName());
+        student.setLastName(request.lastName());
+        student.setStudentType(StudentType.CHILD);
         return studentMapper.toDTO(studentRepository.save(student));
     }
 
