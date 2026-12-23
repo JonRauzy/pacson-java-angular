@@ -10,6 +10,7 @@ import com.pacsonmusicschool.backend.common.exception.ConflictException;
 import com.pacsonmusicschool.backend.common.exception.builder.ErrorCode;
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
 import com.pacsonmusicschool.backend.user.account.AccountRepository;
+import com.pacsonmusicschool.backend.user.account.Account;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,18 +20,19 @@ public class StudentService {
 
     private final StudentRepository studentRepository;
     private final AccountRepository accountRepository;
+    private final StudentMapper studentMapper;
 
     @Transactional(readOnly = true)
     public List<StudentResponseDTO> findStudentsByAccountId(Long accountId) {
         return studentRepository.findByAccountId(accountId).stream()
-                .map(this::toDTO)
+                .map(studentMapper::toDTO)
                 .toList();
     }
     
     @Transactional(readOnly = true)
     public StudentResponseDTO findStudentById(Long accountId, Long studentId) {
         Student student = findOwnedStudent(accountId, studentId);
-        return toDTO(student);
+        return studentMapper.toDTO(student);
     }
 
     // First validate, then check if account exists,  then if an adult is already trying to add another adult student. 
@@ -54,7 +56,7 @@ public class StudentService {
             student.setLastName(request.lastName());
         }
         student.setStudentType(request.studentType());
-        return toDTO(studentRepository.save(student));
+        return studentMapper.toDTO(studentRepository.save(student));
     }
 
     // Order: find (404 if not yours), then update.
@@ -66,7 +68,7 @@ public class StudentService {
             student.setFirstName(request.firstName());
             student.setLastName(request.lastName());
         }
-        return toDTO(student);
+        return studentMapper.toDTO(student);
     }
 
     /**
@@ -115,17 +117,6 @@ public class StudentService {
         return studentRepository.findByIdAndAccountId(studentId, accountId)
         .orElseThrow(() -> new NotFoundException(ErrorCode.STUDENT_NOT_FOUND, "Student not found or does not belong to this account"));
     }
-
-    private StudentResponseDTO toDTO(Student student) {
-        return new StudentResponseDTO(
-                student.getId(),
-                student.getFirstName(),
-                student.getLastName(),
-                student.getStudentType(),
-                student.isActive()
-        );
-    }
-
 
 }
 
