@@ -6,6 +6,7 @@ import com.pacsonmusicschool.backend.user.account.DTOs.AccountRequestDTO;
 import com.pacsonmusicschool.backend.common.exception.builder.ErrorCode;
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
 import com.pacsonmusicschool.backend.user.student.*;
+import org.aspectj.asm.internal.Relationship;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.ResponseEntity;
@@ -121,7 +122,6 @@ public class AccountService {
     @Transactional
     public AccountBaseDTO createAccount(AccountRequestDTO accountDTO) {
         // Account.
-        // TODO PASSWORD
         /*
           this.firstName = firstName;
         this.lastName = lastName;
@@ -153,9 +153,11 @@ public class AccountService {
             Account accountSaved = repo.saveAndFlush(account);
             // Create a student if type == STUDENT
             if (accountSaved.getRole() == Role.STUDENT) {
-                StudentRequestDTO studentDTO = new StudentRequestDTO(accountSaved.getFirstName(), accountSaved.getLastName(), Relationship.SELF, AgeGroup.ADULT);
+                // @Elena. You could create several methods with same name but various param.
+
+               // StudentRequestDTO studentDTO = new StudentRequestDTO(accountSaved.getFirstName(), accountSaved.getLastName(), Relationship.SELF, AgeGroup.ADULT);
                 // TODO check if
-                StudentResponseDTO studentSaved =  studentService.createStudent(accountSaved.getId(), studentDTO);
+                studentService.createAdultFor(accountSaved);
                 return mapper.toResponseDTO(accountSaved);
             }
             // TODO Create a teacher id type == TEACHER
