@@ -153,10 +153,6 @@ public class AccountService {
             Account accountSaved = repo.saveAndFlush(account);
             // Create a student if type == STUDENT
             if (accountSaved.getRole() == Role.STUDENT) {
-                // @Elena. You could create several methods with same name but various param.
-
-               // StudentRequestDTO studentDTO = new StudentRequestDTO(accountSaved.getFirstName(), accountSaved.getLastName(), Relationship.SELF, AgeGroup.ADULT);
-                // TODO check if
                 studentService.createAdultFor(accountSaved);
                 return mapper.toResponseDTO(accountSaved);
             }
