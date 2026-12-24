@@ -59,7 +59,6 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/v3/api-docs/**").permitAll()
 
-                        // TODO permissions are to be determined
 
                         // TODO remove when we will write secured endpoints
                         // You can uncomment this will authorise every request you test regardless
@@ -67,8 +66,9 @@ public class SecurityConfig {
                        .requestMatchers("/api/v1/**").permitAll()
                         // remove when we will write secured endpoints
 
+                        
                         // TBE
-                        .requestMatchers(HttpMethod.GET, "/api/v1/tbe").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/tbe").permitAll()
                         // AUTH
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
@@ -94,6 +94,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/room").permitAll()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/room").permitAll()
 
+                        .requestMatchers(HttpMethod.GET, "/api/v1/account").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/account/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/account").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/account/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/account/**").authenticated()
                 )
                 .logout(logout-> logout
                         .logoutUrl("/api/v1/auth/logout")
