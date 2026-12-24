@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-public record StudentRequestDTO(
+public record CreateChildRequestDTO(
 
     @NotBlank
     @Size(max = 100)
@@ -12,9 +12,6 @@ public record StudentRequestDTO(
 
     @NotBlank
     @Size(max = 100)
-    String lastName, 
-
-    @NotNull
-    StudentType studentType
+    String lastName
 ) {
 }

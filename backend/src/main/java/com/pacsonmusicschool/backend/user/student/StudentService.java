@@ -6,10 +6,13 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.pacsonmusicschool.backend.common.exception.BusinessRuleException;
 import com.pacsonmusicschool.backend.common.exception.ConflictException;
 import com.pacsonmusicschool.backend.common.exception.builder.ErrorCode;
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
 import com.pacsonmusicschool.backend.user.account.AccountRepository;
+import com.pacsonmusicschool.backend.user.account.Role;
+import com.pacsonmusicschool.backend.user.account.Account;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,95 +22,97 @@ public class StudentService {
 
     private final StudentRepository studentRepository;
     private final AccountRepository accountRepository;
+    private final StudentMapper studentMapper;
 
     @Transactional(readOnly = true)
     public List<StudentResponseDTO> findStudentsByAccountId(Long accountId) {
         return studentRepository.findByAccountId(accountId).stream()
-                .map(this::toDTO)
+                .map(studentMapper::toDTO)
                 .toList();
     }
     
     @Transactional(readOnly = true)
     public StudentResponseDTO findStudentById(Long accountId, Long studentId) {
         Student student = findOwnedStudent(accountId, studentId);
-        return toDTO(student);
+        return studentMapper.toDTO(student);
     }
 
-    // First validate, then check if account exists,  then if an adult is already trying to add another adult student. 
-
+    // The account must exist, be a STUDENT account and be active.
     @Transactional
-    public StudentResponseDTO createStudent(Long accountId, StudentRequestDTO request) {
-        Account account = accountRepository.findById(accountId).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found"));
+    public StudentResponseDTO createChildStudent(Long accountId, CreateChildRequestDTO request) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found"));
+        requireStudentRole(account);
+        requireActiveAccount(account);
 
-        if (request.studentType() == StudentType.ADULT && studentRepository.existsByAccountIdAndStudentType(accountId, StudentType.ADULT)) {
-            throw new ConflictException(ErrorCode.STUDENT_ALREADY_EXISTS, "An adult student already exists for this account");
-        }
-
-        
         Student student = new Student();
         student.setAccount(account);
-        if (request.studentType() == StudentType.ADULT) {
-            student.setFirstName(account.getFirstName());
-            student.setLastName(account.getLastName());
-        } else {
-            student.setFirstName(request.firstName());
-            student.setLastName(request.lastName());
-        }
-        student.setStudentType(request.studentType());
-        return toDTO(studentRepository.save(student));
+        student.setFirstName(request.firstName());
+        student.setLastName(request.lastName());
+        student.setStudentType(StudentType.CHILD);
+        return studentMapper.toDTO(studentRepository.save(student));
     }
 
-    // Order: find (404 if not yours), then update.
-    // Names of an ADULT come from the account (see syncAdultNames), so only a CHILD is changed here.
+
+    // Called by AccountService after the account is saved, in the same transaction.
+    // No active check: a new account can be inactive until its email is verified.
+    @Transactional
+    public void createAdultFor(Account account) {
+        requireStudentRole(account);
+
+        if (studentRepository.existsByAccountIdAndStudentType(account.getId(), StudentType.ADULT)) {
+            throw new ConflictException(ErrorCode.STUDENT_ALREADY_EXISTS,
+                    "An adult student already exists in this account");
+        }
+
+        Student student = new Student();
+        student.setAccount(account);
+        student.setFirstName(account.getFirstName());
+        student.setLastName(account.getLastName());
+        student.setStudentType(StudentType.ADULT);
+        studentRepository.save(student);
+    }
+
+
+    // Only a CHILD is changed here. An ADULT's names come from the account (see syncAdultNames).
     @Transactional
     public StudentResponseDTO updateStudent(Long accountId, Long studentId, StudentUpdateRequestDTO request) {
         Student student = findOwnedStudent(accountId, studentId);
-        if (student.getStudentType() == StudentType.CHILD) {
-            student.setFirstName(request.firstName());
-            student.setLastName(request.lastName());
+        if (student.getStudentType() == StudentType.ADULT) {
+            throw new BusinessRuleException(ErrorCode.STUDENT_ADULT_NAME_FROM_ACCOUNT,
+                    "An adult student's name comes from the account. Update the account instead.");
         }
-        return toDTO(student);
+        student.setFirstName(request.firstName());
+        student.setLastName(request.lastName());
+        return studentMapper.toDTO(student);
     }
 
-    /**
-     * Copies the account names to the ADULT student of that account.
-     *
-     * Called by AccountService, inside the same transaction, right after an account name
-     * changes. An account without an ADULT student (a parent who does not attend) has
-     * nothing to update.
-     */
+    // Called by AccountService in the same transaction when account names change.
     @Transactional
     public void syncAdultNames(Account account) {
-        Optional<Student> adult = studentRepository.findByAccountIdAndStudentType(account.getId(), StudentType.ADULT);
-        if (adult.isPresent()) {
-            Student student = adult.get();
-            student.setFirstName(account.getFirstName());
-            student.setLastName(account.getLastName());
-        }
+        studentRepository.findByAccountIdAndStudentType(account.getId(), StudentType.ADULT)
+                .ifPresent(student -> {
+                    student.setFirstName(account.getFirstName());
+                    student.setLastName(account.getLastName());
+                });
     }
 
-
     /**
-     * Marks a student as inactive. The row is kept (soft delete), because enrolments
-     * and payments still refer to it.
-     *
-     * This method only flips the flag. Controllers do not call it directly. Flow:
-     * 1. The frontend asks enrolment for a preview ("2 enrolments will be canceled")
-     *    and shows a warning.
-     * 2. The user confirms. EnrolmentService cancels the student's enrolments and
-     *    triggers refunds where eligible.
-     * 3. EnrolmentService then calls this method, inside the same transaction, so
-     *    we never end with a student who is inactive but still booked and paid.
-     *
-     * Why not call enrolment from here: user must not depend on enrolment or payment
-     * (flow: payment -> enrolment -> scheduling -> catalog).
-     *
-     * Safe to call twice (second call changes nothing).
-     * Throws NotFoundException if the student does not exist or belongs to another account.
+     * Soft delete: flips the active flag, the row stays because enrolments and payments refer to it.
+     * Not called by controllers. EnrolmentService cancels enrolments and refunds first,
+     * then calls this in the same transaction. Safe to call twice.
      */
     @Transactional
     public void deactivateStudent(Long accountId, Long studentId) {
         findOwnedStudent(accountId, studentId).setActive(false);
+    }
+
+    @Transactional
+    public StudentResponseDTO reactivateStudent(Long accountId, Long studentId) {
+        Student student = findOwnedStudent(accountId, studentId);
+        requireActiveAccount(student.getAccount());
+        student.setActive(true);
+        return studentMapper.toDTO(student);
     }
 
 
@@ -116,16 +121,19 @@ public class StudentService {
         .orElseThrow(() -> new NotFoundException(ErrorCode.STUDENT_NOT_FOUND, "Student not found or does not belong to this account"));
     }
 
-    private StudentResponseDTO toDTO(Student student) {
-        return new StudentResponseDTO(
-                student.getId(),
-                student.getFirstName(),
-                student.getLastName(),
-                student.getStudentType(),
-                student.isActive()
-        );
+    private void requireStudentRole(Account account) {
+        if (account.getRole() != Role.STUDENT) {
+            throw new BusinessRuleException(ErrorCode.ACCOUNT_NOT_STUDENT,
+                    "Students can only be added to a student account");
+        }
     }
 
+    private void requireActiveAccount(Account account) {
+        if (!Boolean.TRUE.equals(account.getActive())) {
+            throw new BusinessRuleException(ErrorCode.ACCOUNT_INACTIVE,
+                    "Students cannot be added to an inactive account");
+        }
+    }
 
 }
 
