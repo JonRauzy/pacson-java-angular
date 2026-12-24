@@ -45,7 +45,7 @@ public class Account {
     private String lastName;
 
     // PASSWORD (varchar(255))
-    @NotBlank(message="Password is required")
+    // @NotBlank(message="Password is required")
     @Column(name="password", length=255)
     private String password;
 

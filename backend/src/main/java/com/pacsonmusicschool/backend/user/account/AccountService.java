@@ -7,6 +7,7 @@ import com.pacsonmusicschool.backend.common.exception.builder.ErrorCode;
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
 import com.pacsonmusicschool.backend.user.student.*;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,11 +23,13 @@ public class AccountService {
     private final AccountRepository repo;
     private final StudentService studentService;
     private final AccountMapper mapper;
+    private final PasswordEncoder encoder;
 
-    public AccountService(AccountRepository repo, AccountMapper mapper, StudentService studentService) {
+    public AccountService(AccountRepository repo, AccountMapper mapper, StudentService studentService, PasswordEncoder encoder) {
         this.repo = repo;
         this.mapper = mapper;
         this.studentService = studentService;
+        this.encoder = encoder;
     }
 
     // UTILITY METHODS.
@@ -123,16 +126,19 @@ public class AccountService {
           this.firstName = firstName;
         this.lastName = lastName;
         this.telephone = telephone;
+        this.password: password not hashed,
         this.email = email;
         this.role = role;
         */
         Role role = this.parseRole(accountDTO.getRole());
+        String pwd = encoder.encode(accountDTO.getPassword());
         Account account = new Account(
                 accountDTO.getFirstName(),
                 accountDTO.getLastName(),
                 accountDTO.getTelephone(),
                 accountDTO.getEmail(),
                 role);
+        account.setPassword(pwd);
         account.setActive(false);
         // == Privacy == //
         // Boolean PrivacyPolicyAcceptedAt.

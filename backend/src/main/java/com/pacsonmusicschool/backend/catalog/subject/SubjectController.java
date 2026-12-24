@@ -1,6 +1,5 @@
 package com.pacsonmusicschool.backend.catalog.subject;
 
-
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,7 +16,7 @@ public class SubjectController {
     public SubjectController(SubjectService service) {
         this.service = service;
     }
-
+/*
     // GET ALL SUBJECTS
     @GetMapping
     public ResponseEntity<List<Subject>> findAllSubjects() {
@@ -55,5 +54,6 @@ public class SubjectController {
         Subject deletedSubject = service.deleteSubject(id);
         return ResponseEntity.ok().body(deletedSubject.getName() + " is deleted");
     }
+*/
 
 }

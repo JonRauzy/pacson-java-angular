@@ -30,9 +30,7 @@ public class Subject {
     private String description;
 
     // REQUIRED ROOM
-    @OneToOne
-    @JoinColumn(name="required_room_id")
-    private Room requiredRoomId;
+
 
 
     public Subject(String name, String description){
