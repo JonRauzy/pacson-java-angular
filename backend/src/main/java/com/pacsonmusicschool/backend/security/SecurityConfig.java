@@ -77,10 +77,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/account/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/account").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/account/**").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/account/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/account/**").authenticated())
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
-                        .logoutSuccessUrl("/api/v1/tbe"))
+                        .logoutSuccessUrl("/api/v1/tbe")) 
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(loggingFilter, JwtAuthenticationFilter.class)
                 .build();
