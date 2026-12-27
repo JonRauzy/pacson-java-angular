@@ -5,10 +5,7 @@ import com.pacsonmusicschool.backend.catalog.room.RoomService;
 import com.pacsonmusicschool.backend.catalog.subject.DTOs.SubjectRequestDTO;
 import com.pacsonmusicschool.backend.catalog.subject.DTOs.SubjectResponseDTO;
 import com.pacsonmusicschool.backend.catalog.subject.DTOs.SubjectUpdateDTO;
-<<<<<<< HEAD
 import com.pacsonmusicschool.backend.common.exception.BusinessRuleException;
-=======
->>>>>>> 82e8b30 (Subject & Room features #1.)
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
 import com.pacsonmusicschool.backend.common.exception.builder.ErrorCode;
 import com.pacsonmusicschool.backend.utilities.StringUtils;
@@ -70,34 +67,18 @@ public class SubjectService {
         Subject subject = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ENTITY_NOT_FOUND, "Subject not found: " + id));
         if (subjectDTO.getRequiredRoomId() != null) {
             Room room = roomService.findRoomById(Long.valueOf(subjectDTO.getRequiredRoomId()));
-<<<<<<< HEAD
             if(!room.getActive()){
                 throw new BusinessRuleException(ErrorCode.ENTITY_INACTIVE, "Room " + room.getName() + "is not active.");
             }
-=======
->>>>>>> 82e8b30 (Subject & Room features #1.)
             subject.setRequiredRoom(room);
         }
         subject.setName(StringUtils.capitalize(subjectDTO.getName()));
         subject.setDescription(subjectDTO.getDescription());
 
         repo.save(subject);
-<<<<<<< HEAD
-=======
+        return mapper.toResponseDTO(subject);
+    }
 
-        return mapper.toResponseDTO(subject);
-    }
-    // SWITCH ACTIVE / INACTIVE
-    public SubjectResponseDTO switchSubjectActive(Long id, Boolean active) {
-        Subject subject = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ENTITY_NOT_FOUND, "Subject not found: " + id));
-        subject.setActive(active);
-        repo.save(subject);
-        return mapper.toResponseDTO(subject);
-    }
->>>>>>> 82e8b30 (Subject & Room features #1.)
-
-        return mapper.toResponseDTO(subject);
-    }
     // PATCH SWITCH ACTIVE / INACTIVE
     public SubjectResponseDTO switchSubjectActive(Long id, Boolean active) {
         Subject subject = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ENTITY_NOT_FOUND, "Subject not found: " + id));
