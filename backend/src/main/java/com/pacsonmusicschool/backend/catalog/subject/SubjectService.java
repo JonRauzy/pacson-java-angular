@@ -40,9 +40,9 @@ public class SubjectService {
     }
 
     // GET BY NAME
-   public SubjectResponseDTO findSubjectByName(String name) {
+    public SubjectResponseDTO findSubjectByName(String name) {
         Subject subject = repo.findByName(StringUtils.capitalize(name)).orElseThrow(() -> new NotFoundException(ErrorCode.ENTITY_NOT_FOUND, "Subject not found: " + name));
-       return mapper.toResponseDTO(subject);
+        return mapper.toResponseDTO(subject);
     }
 
     // CREATE
@@ -68,10 +68,12 @@ public class SubjectService {
         Subject subject = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ENTITY_NOT_FOUND, "Subject not found: " + id));
         if (subjectDTO.getRequiredRoomId() != null) {
             Room room = roomService.findRoomById(Long.valueOf(subjectDTO.getRequiredRoomId()));
-            if(!room.getActive()){
+            if (!room.getActive()) {
                 throw new BusinessRuleException(ErrorCode.ENTITY_INACTIVE, "Room " + room.getName() + " is not active.");
             }
             subject.setRequiredRoom(room);
+        } else {
+            subject.setRequiredRoom(null);
         }
         subject.setName(StringUtils.capitalize(subjectDTO.getName()));
         subject.setDescription(subjectDTO.getDescription());
