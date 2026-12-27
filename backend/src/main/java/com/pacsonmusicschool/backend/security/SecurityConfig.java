@@ -35,7 +35,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of(corsConfigURL));
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
         configuration.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -92,7 +92,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/room/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/room").permitAll()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/room").permitAll()
-
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/room/**").permitAll()
+                )
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
                         .logoutSuccessUrl("/api/v1/tbe"))
