@@ -37,7 +37,6 @@ public class RoomController {
     @PostMapping()
     public ResponseEntity<Room> createRoom(@RequestParam String name) {
         Room newRoom = service.createRoom(name);
-        return ResponseEntity.ok().body(newRoom);
         return ResponseEntity.created(URI.create("/api/v1/room/" + newRoom.getId())).body(newRoom);
 
     }

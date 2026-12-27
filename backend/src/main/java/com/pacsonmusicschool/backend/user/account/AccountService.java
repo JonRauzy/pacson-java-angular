@@ -90,14 +90,11 @@ public class AccountService {
         return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
     }
 
-
     // PATCH SWITCH ACTIVE ACCOUNT
     public ResponseEntity switchAccountActive(Long id, Boolean active){
         Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
         account.setActive(active);
-        if(!active) {
-            account.setAnonymizedAt(Instant.now());
-        }
+        account.setAnonymizedAt(active? null:Instant.now());
         repo.save(account);
         return ResponseEntity.ok(mapper.toResponseDTO(account));
     }
