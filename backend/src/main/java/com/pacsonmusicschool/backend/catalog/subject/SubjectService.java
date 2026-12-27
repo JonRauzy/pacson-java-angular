@@ -55,6 +55,9 @@ public class SubjectService {
         );
         if (subjectDTO.getRequiredRoom() != null) {
             Room room = roomService.findRoomById(Long.valueOf(subjectDTO.getRequiredRoom()));
+            if (!room.getActive()) {
+                throw new BusinessRuleException(ErrorCode.ENTITY_INACTIVE, "Room " + room.getName() + " is not active.");
+            }
             subject.setRequiredRoom(room);
         }
         subject.setActive(true);
