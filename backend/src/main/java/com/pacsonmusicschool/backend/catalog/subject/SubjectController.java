@@ -35,13 +35,8 @@ public class SubjectController {
     }
 
     // GET SUBJECT BY NAME
-<<<<<<< HEAD
     @GetMapping("/search")
     public ResponseEntity<SubjectResponseDTO> findSubjectByName(@RequestParam String name) {
-=======
-    @GetMapping()
-    public ResponseEntity<SubjectResponseDTO> findSubjectById(@RequestParam String name) {
->>>>>>> 82e8b30 (Subject & Room features #1.)
         SubjectResponseDTO subject = service.findSubjectByName(name);
         return ResponseEntity.ok().body(subject);
     }
