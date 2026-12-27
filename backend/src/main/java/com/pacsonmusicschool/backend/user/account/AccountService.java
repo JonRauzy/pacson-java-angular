@@ -1,5 +1,6 @@
 package com.pacsonmusicschool.backend.user.account;
 
+import com.pacsonmusicschool.backend.common.exception.BusinessRuleException;
 import com.pacsonmusicschool.backend.common.exception.ConflictException;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountBaseDTO;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountRequestDTO;
@@ -137,6 +138,9 @@ public class AccountService {
             account.setPrivacyPolicyAcceptedAt(Instant.now());
             // TODO Implement Privacy Policy Version logic.
             account.setPrivacyPolicyVersion("1");
+        }
+        else{
+            throw new BusinessRuleException(ErrorCode.BAD_CREDENTIAL, "Privacy Policy must be accepted.");
         }
 
         try {
