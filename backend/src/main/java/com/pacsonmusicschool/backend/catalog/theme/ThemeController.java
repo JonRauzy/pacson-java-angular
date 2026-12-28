@@ -1,6 +1,7 @@
 package com.pacsonmusicschool.backend.catalog.theme;
 
 import com.pacsonmusicschool.backend.catalog.theme.DTOs.ThemeRequestDTO;
+import com.pacsonmusicschool.backend.catalog.theme.DTOs.ThemeResponseDTO;
 import com.pacsonmusicschool.backend.catalog.theme.DTOs.ThemeUpdateDTO;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -21,42 +22,42 @@ public class ThemeController {
 
     // GET ALL THEMES
     @GetMapping
-    public ResponseEntity<List<Theme>> findAllThemes() {
-        List<Theme> themes = service.findAllThemes();
+    public ResponseEntity<List<ThemeResponseDTO>> findAllThemes() {
+        List<ThemeResponseDTO> themes = service.findAllThemes();
         return ResponseEntity.ok().body(themes);
     }
 
     // GET THEME BY ID (id)
     @GetMapping("/{id}")
-    public ResponseEntity<Theme> findThemeById(@PathVariable Long id) {
-        Theme theme = service.findThemeById(id);
+    public ResponseEntity<ThemeResponseDTO> findThemeById(@PathVariable Long id) {
+        ThemeResponseDTO theme = service.findThemeById(id);
         return ResponseEntity.ok().body(theme);
     }
      // GET THEMES BY SUBJECT ID
     @GetMapping("/search")
-    public List<Theme> findThemeBySubjectId(@RequestParam Long subject) {
-        List<Theme> themes = service.findThemeBySubject(subject);
+    public List<ThemeResponseDTO> findThemeBySubjectId(@RequestParam Long subject) {
+        List<ThemeResponseDTO> themes = service.findThemeBySubject(subject);
         return themes;
     }
 
     // CREATE THEME (object)
     @PostMapping()
-    public ResponseEntity<Theme> createTheme(@Valid @RequestBody ThemeRequestDTO themeDTO) {
-        Theme newTheme = service.createTheme(themeDTO);
+    public ResponseEntity<ThemeResponseDTO> createTheme(@Valid @RequestBody ThemeRequestDTO themeDTO) {
+        ThemeResponseDTO newTheme = service.createTheme(themeDTO);
         return ResponseEntity.created(URI.create("/api/v1/theme/" + newTheme.getId())).body(newTheme);
     }
 
     // UPDATE THEME (object)
     @PutMapping()
-    public ResponseEntity<Theme> updateTheme(@Valid @RequestBody ThemeUpdateDTO themeDTO) {
-        Theme updatedTheme = service.updateTheme(themeDTO);
+    public ResponseEntity<ThemeResponseDTO> updateTheme(@Valid @RequestBody ThemeUpdateDTO themeDTO) {
+        ThemeResponseDTO updatedTheme = service.updateTheme(themeDTO);
         return ResponseEntity.ok().body(updatedTheme);
     }
 
     // ACTIVE / INACTIVE
     @PatchMapping()
-    ResponseEntity<Theme> switchThemeActive(@RequestParam Long id, @RequestParam Boolean active) {
-        Theme theme = service.switchThemeActive(id, active);
+    ResponseEntity<ThemeResponseDTO> switchThemeActive(@RequestParam Long id, @RequestParam Boolean active) {
+        ThemeResponseDTO theme = service.switchThemeActive(id, active);
         return ResponseEntity.ok().body(theme);
     }
 }
