@@ -65,15 +65,17 @@ public class AccountController {
             return null;
         }
     }
- @GetMapping("/role/{role}")
+
+    @GetMapping("/role/{role}")
     public ResponseEntity<?> findAccountsWithRole(@PathVariable String role) {
         Role _role = this.parseRole(role);
-        if (_role == null){
+        if (_role == null) {
             return ResponseEntity.badRequest().body("The role " + role + " does not exists.");
         }
         List<AccountBaseDTO> accounts = service.findAccountsWithRole(_role);
         return ResponseEntity.ok().body(accounts);
     }
+
     // GET BASE ACCOUNT BY EMAIL
     @GetMapping("/email/{email}")
     public ResponseEntity<?> findAccountWithEmail(@PathVariable String email) {
@@ -85,29 +87,7 @@ public class AccountController {
 
     }
 
-    // PUT ACTIVE/INACTIVE ACCOUNT(id)
-    @PutMapping("/{id}/{isActive}")
-    public ResponseEntity<?> switchAccountActive(@PathVariable Long id, @PathVariable Boolean isActive){
-        if(isActive){
-            return service.setAccountActive(id);
-        }
-        else{
-            return service.setAccountInactive(id);
-        }
-    }
-
-    // PUT UPDATE ACCOUNT
-    @PutMapping()
-    public ResponseEntity<AccountBaseDTO> updateAccount(@Valid @RequestBody AccountRequestDTO accountDTO) {
-        AccountBaseDTO newAccount = service.updateAccount(accountDTO);
-        // ResponseEntity.created(...)  => HTTP status 201 Created
-        // URI.create("/api/v1/account/" + created.getId()) => E.g. /api/v1/account/42
-        //.body(created) JSON DTO object.
-        return ResponseEntity.ok(newAccount);
-    }
-
     // CREATE ACCOUNT (object)
-    // POST
     /*
     Body to sent.
     {
@@ -130,7 +110,32 @@ public class AccountController {
         return ResponseEntity.created(URI.create("/api/v1/account/" + newAccount.getId())).body(newAccount);
     }
 
-    // UPDATE ACCOUNT (object)
+    // PUT UPDATE ACCOUNT
+    @PutMapping()
+    public ResponseEntity<AccountBaseDTO> updateAccount(@Valid @RequestBody AccountRequestDTO accountDTO) {
+        AccountBaseDTO newAccount = service.updateAccount(accountDTO);
+        // ResponseEntity.created(...)  => HTTP status 201 Created
+        // URI.create("/api/v1/account/" + created.getId()) => E.g. /api/v1/account/42
+        //.body(created) JSON DTO object.
+        return ResponseEntity.ok(newAccount);
+    }
 
+    // PATCH SWITCH ACTIVE
+    @PatchMapping()
+    public ResponseEntity<?> switchAccountActive(@RequestParam Long id, @RequestParam Boolean active) {
+        return service.switchAccountActive(id, active);
+    }
+
+    // PATCH SET ROLE
+    @PatchMapping("/role")
+    public ResponseEntity<?> setRole(@RequestParam Long id, @RequestParam String role) {
+        try {
+            Role.valueOf(role.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body("Role " + role + " does not exist.");
+        }
+       AccountBaseDTO account = service.setRole(id, role);
+        return ResponseEntity.ok().body(account);
+    }
 
 }
