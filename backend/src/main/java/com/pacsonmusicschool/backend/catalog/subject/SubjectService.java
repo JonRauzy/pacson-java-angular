@@ -38,6 +38,10 @@ public class SubjectService {
         Subject subject = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ENTITY_NOT_FOUND, "Subject not found: " + id));
         return mapper.toResponseDTO(subject);
     }
+    // GET BY ID => USED FOR THEME TO RETRIEVE THE FK
+    public Subject findSubjectEntityById(Long id) {
+        return repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ENTITY_NOT_FOUND, "Subject not found: " + id));
+    }
 
     // GET BY NAME
     public SubjectResponseDTO findSubjectByName(String name) {
