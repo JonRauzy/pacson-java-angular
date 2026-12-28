@@ -19,74 +19,81 @@ import java.util.Map;
 @Component
 public class JwtUtils {
 
-   @Autowired
-   private RefreshTokenRepository refreshTokenRepository;
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
 
-   @Value("${app.jwt.secret}")
-   String secretKey;
+    @Value("${app.jwt.secret}")
+    String secretKey;
 
-   @Value("${app.jwt.access.token}")
-   long accessExpiration;
+    @Value("${app.jwt.access.token}")
+    long accessExpiration;
 
-   @Value("${app.jwt.refresh.token}")
-   long refreshExpiration;
+    @Value("${app.jwt.refresh.token}")
+    long refreshExpiration;
 
-   private Jws<Claims> parse(String token) {
-       return Jwts.parser()
-               .verifyWith(getSigningKey())
-               .build()
-               .parseSignedClaims(token);
-   }
+    private Jws<Claims> parse(String token) {
+        return Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token);
+    }
 
-   public String generateAccessToken(Account account) {
-       return generateToken(account, accessExpiration);
-   }
+    public String generateAccessToken(Account account) {
+        return generateToken(account, "access", accessExpiration);
+    }
 
-   public String generateRefreshToken(Account account) {
-       return generateToken(account, refreshExpiration);
-   }
+    public String generateRefreshToken(Account account) {
+        return generateToken(account, "refresh", refreshExpiration);
+    }
 
-   public boolean isValid(String token) {
-       Date tokenExpiration = parse(token).getPayload().getExpiration();
-       return tokenExpiration.after(new Date());
-   }
+    public boolean isValid(String token) {
+        Date tokenExpiration = parse(token).getPayload().getExpiration();
+        return tokenExpiration.after(new Date());
+    }
 
-   public String getSubject(String token) {
-       Claims body = parse(token).getPayload();
-       return body.getSubject();
-   }
+    private Claims getTokenBody(String token) {
+        return parse(token).getPayload();
+    }
 
-   private SecretKey getSigningKey() {
-       byte[] keyBites = secretKey.getBytes();
-       return Keys.hmacShaKeyFor(keyBites);
-   }
+    public String getSubject(String token) {
+        return getTokenBody(token).getSubject();
+    }
 
-   private String generateToken(Account account, long expiration) {
-       Map<String, Object> claims = getClaims(account);
-       String subject = account.getEmail();
+    public String getTokenType(String token) {
+        return getTokenBody(token).get("tokenType").toString();
+    }
 
-       return Jwts.builder()
-               .claims(claims)
-               .subject(subject)
-               .issuedAt(new Date(System.currentTimeMillis()))
-               .expiration(new Date(System.currentTimeMillis() + expiration))
-               .signWith(getSigningKey(), Jwts.SIG.HS256)
-               .compact();
-   }
+    private SecretKey getSigningKey() {
+        byte[] keyBites = secretKey.getBytes();
+        return Keys.hmacShaKeyFor(keyBites);
+    }
 
-   public void saveRefreshToken(Account account, String token) {
-       RefreshToken refreshToken = new RefreshToken();
-       refreshToken.setAccount(account);
-       refreshToken.setToken(token);
-       refreshToken.setExpiresAt(Instant.now().plusMillis(refreshExpiration)); // 7 jours
-       refreshToken.setRevoked(false);
-       refreshTokenRepository.save(refreshToken);
-   }
+    private String generateToken(Account account, String tokenType, long expiration) {
+        Map<String, Object> claims = getClaims(account, tokenType);
+        String subject = account.getEmail();
 
-   private Map<String, Object> getClaims(Account account){
-       return Map.of(
-               "accountId", account.getId(),
-               "role", account.getRole()
-       );
-   }
+        return Jwts.builder()
+                .claims(claims)
+                .subject(subject)
+                .issuedAt(new Date(System.currentTimeMillis()))
+                .expiration(new Date(System.currentTimeMillis() + expiration))
+                .signWith(getSigningKey(), Jwts.SIG.HS256)
+                .compact();
+    }
+
+    public void saveRefreshToken(Account account, String token) {
+        RefreshToken refreshToken = new RefreshToken();
+        refreshToken.setAccount(account);
+        refreshToken.setToken(token);
+        refreshToken.setExpiresAt(Instant.now().plusMillis(refreshExpiration)); // 7 jours
+        refreshToken.setRevoked(false);
+        refreshTokenRepository.save(refreshToken);
+    }
+
+    private Map<String, Object> getClaims(Account account, String tokenType) {
+        return Map.of(
+                "accountId", account.getId(),
+                "role", account.getRole(),
+                "tokenType", tokenType);
+    }
 }

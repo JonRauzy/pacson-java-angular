@@ -40,7 +40,9 @@ public class AuthService {
 
         jwtUtils.saveRefreshToken(account, refreshToken);
 
-        return new LoginResponseDTO(accessToken, refreshToken);
+        String tokenType = jwtUtils.getTokenType(accessToken);
+
+        return new LoginResponseDTO(tokenType, refreshToken);
     }
 
     public LoginResponseDTO refreshAccessToken(String refreshToken) {

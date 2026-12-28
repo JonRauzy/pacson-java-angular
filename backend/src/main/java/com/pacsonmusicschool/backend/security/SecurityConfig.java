@@ -99,11 +99,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/room/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/room").permitAll()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/room").permitAll()
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/room/**").permitAll()
-                )
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/room/**").permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
-                        .logoutSuccessUrl("/api/v1/auth/logout-success")) 
+                        .logoutSuccessUrl("/api/v1/auth/logout-success"))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(loggingFilter, JwtAuthenticationFilter.class)
                 .build();
