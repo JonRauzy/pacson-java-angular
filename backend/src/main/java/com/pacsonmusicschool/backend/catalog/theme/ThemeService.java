@@ -105,13 +105,15 @@ public class ThemeService {
         if (StringUtils.hasText(themeDTO.getDescription())) {
             theme.setDescription(themeDTO.getDescription());
         }
-        if (themeDTO.getSubjectId() != null) {
+        if (themeDTO.getName() != null) {
             theme.setName(themeDTO.getName());
         }
         if (themeDTO.getPosition() != null) {
             theme.setPosition(themeDTO.getPosition());
         }
-        theme.setActive(themeDTO.getActive());
+        if (themeDTO.getActive() != null) {
+            theme.setActive(themeDTO.getActive());
+        }
         Theme updatedTheme = repo.save(theme);
         return mapper.toResponseDTO(updatedTheme);
     }
