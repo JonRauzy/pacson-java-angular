@@ -1,5 +1,6 @@
 package com.pacsonmusicschool.backend.user.account;
 
+import com.pacsonmusicschool.backend.common.exception.BusinessRuleException;
 import com.pacsonmusicschool.backend.common.exception.ConflictException;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountBaseDTO;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountRequestDTO;
@@ -90,26 +91,17 @@ public class AccountService {
         return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
     }
 
-    // SET ACTIVE ACCOUNT (id)
-    public ResponseEntity setAccountActive(Long id) {
+    // PATCH SWITCH ACTIVE ACCOUNT
+    public ResponseEntity switchAccountActive(Long id, Boolean active){
         Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
-        account.setActive(true);
-        account.setAnonymizedAt(null);
+        account.setActive(active);
+        account.setAnonymizedAt(active? null:Instant.now());
         repo.save(account);
         return ResponseEntity.ok(mapper.toResponseDTO(account));
     }
 
-    // SET INACTIVE ACCOUNT(id)
-    public ResponseEntity setAccountInactive(Long id) {
-        Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
-        account.setActive(false);
-        account.setAnonymizedAt(Instant.now());
-        repo.save(account);
-        return ResponseEntity.ok(mapper.toResponseDTO(account));
-    }
-
-    // SET ROLE ACCOUNT.
-    public AccountBaseDTO setAccountRole(Long id, String str) {
+    // PATCH SET ROLE ACCOUNT.
+    public AccountBaseDTO setRole(Long id, String str) {
         Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
         Role role = this.parseRole(str);
         account.setRole(role);
@@ -146,6 +138,9 @@ public class AccountService {
             account.setPrivacyPolicyAcceptedAt(Instant.now());
             // TODO Implement Privacy Policy Version logic.
             account.setPrivacyPolicyVersion("1");
+        }
+        else{
+            throw new BusinessRuleException(ErrorCode.BAD_CREDENTIAL, "Privacy Policy must be accepted.");
         }
 
         try {
