@@ -1,6 +1,8 @@
 package com.pacsonmusicschool.backend.catalog.theme;
 
+import com.pacsonmusicschool.backend.catalog.theme.DTOs.ThemeResponseDTO;
 import com.pacsonmusicschool.backend.catalog.theme.DTOs.ThemeUpdateDTO;
+import com.pacsonmusicschool.backend.common.exception.BusinessRuleException;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.util.StringUtils;
 import com.pacsonmusicschool.backend.catalog.subject.Subject;
@@ -13,93 +15,112 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
+
 @Log4j2
 @Service
 public class ThemeService {
     private final ThemeRepository repo;
     private final SubjectService subjectService;
-    // private final ThemeMapper mapper;
-    // private final RoomService roomService;
+    private final ThemeMapper mapper;
 
-    public ThemeService(ThemeRepository repo, SubjectService subjectService) {
+    public ThemeService(ThemeRepository repo, SubjectService subjectService, ThemeMapper mapper) {
         this.repo = repo;
         this.subjectService = subjectService;
-        // this.mapper = mapper;
-        // this.roomService = roomService;
+        this.mapper = mapper;
     }
 
     // GET ALL
-    public List<Theme> findAllThemes() {
+    public List<ThemeResponseDTO> findAllThemes() {
         List<Theme> themes = repo.findAll();
-        // return themes.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
-        return themes;
+        return themes.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
     }
 
-    // GET BY ID
-    public Theme findThemeById(Long id) {
+    // GET BY ID => ThemeResponseDTO
+    public ThemeResponseDTO findThemeById(Long id) {
+        Theme theme = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ENTITY_NOT_FOUND, "Theme not found: " + id));
+        return mapper.toResponseDTO(theme);
+    }
+    // GET BY ID => Theme
+    private Theme findThemeEntityById(Long id) {
         Theme theme = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ENTITY_NOT_FOUND, "Theme not found: " + id));
         return theme;
-        //return mapper.toResponseDTO(theme);
     }
 
     // GET BY NAME
-    public Theme findThemeByName(String name) {
+    public ThemeResponseDTO findThemeByName(String name) {
         Theme theme = repo.findByName(name).orElseThrow(() -> new NotFoundException(ErrorCode.ENTITY_NOT_FOUND, "Theme not found: " + name));
-        return theme;
-        // return mapper.toResponseDTO(theme);
+        return mapper.toResponseDTO(theme);
     }
 
-    // GET BY SUBJECT
-    public List<Theme> findThemeBySubject(long subjectId) {
-       // Subject subject = subjectService.findSubjectEntityById(subjectId);
+    // GET BY SUBJECT => ThemeResponseDTO
+    public List<ThemeResponseDTO> findThemeBySubject(long subjectId) {
+        List<Theme> themes = repo.findBySubjectId(subjectId);
+        return themes.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
+    }
+
+    // GET BY SUBJECT ENTITY => Theme
+    private List<Theme> findThemeEntityBySubject(long subjectId) {
         return repo.findBySubjectId(subjectId);
-        // return mapper.toResponseDTO(theme);
     }
-
 
     // CREATE
     @Transactional
-    public Theme createTheme(ThemeRequestDTO themeDTO) {
-
-        Subject subject = subjectService.findSubjectEntityById(themeDTO.getSubjectId());
-        log.info(subject);
+    public ThemeResponseDTO createTheme(ThemeRequestDTO themeDTO) {
+        Long subjectId = themeDTO.getSubjectId();
+        Subject subject = subjectService.findSubjectEntityById(subjectId);
+        log.info("Subject id = " + subjectId);
+        // Exactly 4 themes per subject.
+        List<Theme> themes = this.findThemeEntityBySubject(subjectId);
+        // TODO Retrieve 4 from school settings.
+        if (themes.size() >= 4) {
+            throw new BusinessRuleException(ErrorCode.SUBJECT_THEME_LIMIT_REACHED, subject.getName() + " has already " + themes.size() + " themes.");
+        }
+        // Position range/uniqueness rules.
+        if (themes.stream().anyMatch(theme -> theme.getPosition() == themeDTO.getPosition())) {
+            throw new BusinessRuleException(ErrorCode.THEME_UNIQUE_CONSTRAINT, themeDTO.getPosition() + " is already taken.");
+        }
 
         Theme theme = new Theme(
                 themeDTO.getName(),
                 subject
         );
-        log.info(theme);
+
         if (StringUtils.hasText(themeDTO.getDescription())) {
             theme.setDescription(themeDTO.getDescription());
         }
         theme.setPosition(themeDTO.getPosition());
         theme.setActive(true);
         Theme createdTheme = repo.save(theme);
-        return createdTheme;
-        // return mapper.toResponseDTO(createdTheme);
+        return mapper.toResponseDTO(createdTheme);
     }
 
     // UPDATE
-    public Theme updateTheme(ThemeUpdateDTO themeDTO) {
-        Theme theme = this.findThemeById(themeDTO.getId());
-        Subject subject = subjectService.findSubjectEntityById(themeDTO.getSubjectId());
+    public ThemeResponseDTO updateTheme(ThemeUpdateDTO themeDTO) {
+        Long id = themeDTO.getId();
+        Theme theme = this.findThemeEntityById(id);
+        if (themeDTO.getSubjectId() != null) {
+            Subject subject = subjectService.findSubjectEntityById(themeDTO.getSubjectId());
+            theme.setSubject(subject);
+        }
         if (StringUtils.hasText(themeDTO.getDescription())) {
             theme.setDescription(themeDTO.getDescription());
         }
-        theme.setSubject(subject);
-        theme.setName(themeDTO.getName());
-        theme.setPosition(themeDTO.getPosition());
+        if (themeDTO.getSubjectId() != null) {
+            theme.setName(themeDTO.getName());
+        }
+        if (themeDTO.getPosition() != null) {
+            theme.setPosition(themeDTO.getPosition());
+        }
         theme.setActive(themeDTO.getActive());
         Theme updatedTheme = repo.save(theme);
-        return updatedTheme;
+        return mapper.toResponseDTO(updatedTheme);
     }
 
     // PATCH SWITCH ACTIVE / INACTIVE
-    public Theme switchThemeActive(Long id, Boolean active) {
-        Theme theme = this.findThemeById(id);
+    public ThemeResponseDTO switchThemeActive(Long id, Boolean active) {
+        Theme theme = this.findThemeEntityById(id);
         theme.setActive(active);
         Theme updatedTheme = repo.save(theme);
-        return updatedTheme;
+        return mapper.toResponseDTO(updatedTheme);
     }
-
 }
