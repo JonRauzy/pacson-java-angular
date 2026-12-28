@@ -45,7 +45,7 @@ public class AuthService {
 
     public LoginResponseDTO refreshAccessToken(String refreshToken) {
         RefreshToken refreshTokenEntity = refreshTokenRepository.findByToken(refreshToken)
-                .orElseThrow(() -> new BadTokenException());
+                .orElseThrow(BadTokenException::new);
 
         if (!isRefreshTokenValid(refreshTokenEntity)) {
             throw new BadTokenException();
