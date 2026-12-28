@@ -5,6 +5,8 @@ import com.pacsonmusicschool.backend.user.account.DTOs.AccountBaseDTO;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountRequestDTO;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
