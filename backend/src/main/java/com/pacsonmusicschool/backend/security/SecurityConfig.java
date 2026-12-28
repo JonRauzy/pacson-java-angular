@@ -62,23 +62,29 @@ public class SecurityConfig {
                         // TODO remove when we will write secured endpoints
                         // You can uncomment this will authorise every request you test regardless
                         // what the other requestMatcher are suppose to do
-                        .requestMatchers("/api/v1/**").permitAll()
+                        // .requestMatchers("/api/v1/**").permitAll()
                         // remove when we will write secured endpoints
 
                         // TBE
-                        .requestMatchers(HttpMethod.GET, "/api/v1/tbe").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/tbe").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/tbe/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/tbe/{id}").hasAuthority("ADMIN")
+
                         // AUTH
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
 
                         // ACCOUNT
-                        .requestMatchers(HttpMethod.GET, "/api/v1/account").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/account/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/account").permitAll()
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/account/**").permitAll()
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/account/**").permitAll()
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/account/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/account").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/account/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/account/{id}").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/account/active").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/account/inactive").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/account").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/account/{id}").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/account/{id}").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/account/{id}").hasAuthority("ADMIN")
 
                         // SUBJECT
                         .requestMatchers(HttpMethod.GET, "/api/v1/subject").permitAll()
@@ -96,7 +102,7 @@ public class SecurityConfig {
                 )
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
-                        .logoutSuccessUrl("/api/v1/tbe"))
+                        .logoutSuccessUrl("/api/v1/tbe")) 
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(loggingFilter, JwtAuthenticationFilter.class)
                 .build();
