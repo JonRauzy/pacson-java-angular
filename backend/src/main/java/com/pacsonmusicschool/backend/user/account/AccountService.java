@@ -34,18 +34,30 @@ public class AccountService {
         this.encoder = encoder;
     }
 
-    // UTILITY METHODS.
-    private Role parseRole(String str) {
+    // PARSE ROLE METHODS.
+    // createAccount, setRole.
+    private Role parseRoleOrDefault(String str) {
         if (str == null) {
             return Role.STUDENT;
         }
-        // is str is not a value of Role throw exception
+        // If str is not a value of Role throw exception.
         try {
             return Role.valueOf(str.toUpperCase());
         } catch (IllegalArgumentException _) {
             return Role.STUDENT;
         }
     }
+    // END PARSE ROLE METHODS.
+
+    // findAccountByRole.
+    private Role parseRoleOrThrow(String str) {
+        try {
+            return Role.valueOf(str.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessRuleException(ErrorCode.INVALID_ROLE, "Role " + str + " does not exist.");
+        }
+    }
+
 
     // FIND ALL ACCOUNT (list of accounts) SIMPLE
     public List<AccountBaseDTO> findAllAccounts() {
@@ -86,16 +98,17 @@ public class AccountService {
     }
 
     // FIND ACCOUNTS BY ROLE(Role)
-    public List<AccountBaseDTO> findAccountsWithRole(Role role) {
+    public List<AccountBaseDTO> findAccountsByRole(String str) {
+        Role role = this.parseRoleOrThrow(str);
         List<Account> accounts = repo.findByRole(role);
         return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
     }
 
     // PATCH SWITCH ACTIVE ACCOUNT
-    public ResponseEntity switchAccountActive(Long id, Boolean active){
+    public ResponseEntity switchAccountActive(Long id, Boolean active) {
         Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
         account.setActive(active);
-        account.setAnonymizedAt(active? null:Instant.now());
+        account.setAnonymizedAt(active ? null : Instant.now());
         repo.save(account);
         return ResponseEntity.ok(mapper.toResponseDTO(account));
     }
@@ -103,7 +116,7 @@ public class AccountService {
     // PATCH SET ROLE ACCOUNT.
     public AccountBaseDTO setRole(Long id, String str) {
         Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
-        Role role = this.parseRole(str);
+        Role role = this.parseRoleOrDefault(str);
         account.setRole(role);
         account.setUpdatedAt(Instant.now());
         repo.save(account);
@@ -115,14 +128,14 @@ public class AccountService {
     public AccountBaseDTO createAccount(AccountRequestDTO accountDTO) {
         // Account.
         /*
-          this.firstName = firstName;
+          this.firstName = String;
         this.lastName = lastName;
         this.telephone = telephone;
         this.password: password not hashed,
         this.email = email;
         this.role = role;
         */
-        Role role = this.parseRole(accountDTO.getRole());
+        Role role = this.parseRoleOrDefault(accountDTO.getRole());
         String pwd = encoder.encode(accountDTO.getPassword());
         Account account = new Account(
                 accountDTO.getFirstName(),
@@ -138,8 +151,7 @@ public class AccountService {
             account.setPrivacyPolicyAcceptedAt(Instant.now());
             // TODO Implement Privacy Policy Version logic.
             account.setPrivacyPolicyVersion("1");
-        }
-        else{
+        } else {
             throw new BusinessRuleException(ErrorCode.BAD_CREDENTIAL, "Privacy Policy must be accepted.");
         }
 
