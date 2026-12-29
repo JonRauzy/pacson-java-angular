@@ -1,6 +1,7 @@
 package com.pacsonmusicschool.backend.security;
 
 import com.pacsonmusicschool.backend.auth.refreshToken.RefreshToken;
+import com.pacsonmusicschool.backend.auth.refreshToken.RefreshTokenHasher;
 import com.pacsonmusicschool.backend.auth.refreshToken.RefreshTokenRepository;
 import com.pacsonmusicschool.backend.user.account.Account;
 import io.jsonwebtoken.Claims;
@@ -18,6 +19,9 @@ import java.util.Map;
 
 @Component
 public class JwtUtils {
+
+    public static final String TYPE_ACCESS = "access";
+    public static final String TYPE_REFRESH = "refresh";
 
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
@@ -39,16 +43,11 @@ public class JwtUtils {
     }
 
     public String generateAccessToken(Account account) {
-        return generateToken(account, "access", accessExpiration);
+        return generateToken(account, TYPE_ACCESS, accessExpiration);
     }
 
     public String generateRefreshToken(Account account) {
-        return generateToken(account, "refresh", refreshExpiration);
-    }
-
-    public boolean isValid(String token) {
-        Date tokenExpiration = parse(token).getPayload().getExpiration();
-        return tokenExpiration.after(new Date());
+        return generateToken(account, TYPE_REFRESH, refreshExpiration);
     }
 
     private Claims getTokenBody(String token) {
@@ -64,8 +63,8 @@ public class JwtUtils {
     }
 
     private SecretKey getSigningKey() {
-        byte[] keyBites = secretKey.getBytes();
-        return Keys.hmacShaKeyFor(keyBites);
+        byte[] keyBytes = secretKey.getBytes();
+        return Keys.hmacShaKeyFor(keyBytes);
     }
 
     private String generateToken(Account account, String tokenType, long expiration) {
@@ -81,11 +80,12 @@ public class JwtUtils {
                 .compact();
     }
 
-    public void saveRefreshToken(Account account, String token) {
+    public void saveRefreshToken(Account account, String rawToken) {
         RefreshToken refreshToken = new RefreshToken();
         refreshToken.setAccount(account);
-        refreshToken.setToken(token);
-        refreshToken.setExpiresAt(Instant.now().plusMillis(refreshExpiration)); // 7 jours
+        // Only the hash is stored, never the usable token itself.
+        refreshToken.setToken(RefreshTokenHasher.hash(rawToken));
+        refreshToken.setExpiresAt(Instant.now().plusMillis(refreshExpiration));
         refreshToken.setRevoked(false);
         refreshTokenRepository.save(refreshToken);
     }

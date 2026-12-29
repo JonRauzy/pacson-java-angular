@@ -1,5 +1,6 @@
 package com.pacsonmusicschool.backend.user.account;
 
+import com.pacsonmusicschool.backend.auth.refreshToken.RefreshTokenRepository;
 import com.pacsonmusicschool.backend.common.exception.BusinessRuleException;
 import com.pacsonmusicschool.backend.common.exception.ConflictException;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountBaseDTO;
@@ -26,12 +27,14 @@ public class AccountService {
     private final StudentService studentService;
     private final AccountMapper mapper;
     private final PasswordEncoder encoder;
+    private final RefreshTokenRepository refreshTokenRepository;
 
-    public AccountService(AccountRepository repo, AccountMapper mapper, StudentService studentService, PasswordEncoder encoder) {
+    public AccountService(AccountRepository repo, AccountMapper mapper, StudentService studentService, PasswordEncoder encoder, RefreshTokenRepository refreshTokenRepository) {
         this.repo = repo;
         this.mapper = mapper;
         this.studentService = studentService;
         this.encoder = encoder;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
     // UTILITY METHODS.
@@ -92,11 +95,16 @@ public class AccountService {
     }
 
     // PATCH SWITCH ACTIVE ACCOUNT
+    @Transactional
     public ResponseEntity switchAccountActive(Long id, Boolean active){
         Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
         account.setActive(active);
         account.setAnonymizedAt(active? null:Instant.now());
         repo.save(account);
+        if (!Boolean.TRUE.equals(active)) {
+            // Cut all sessions: existing refresh tokens can no longer be used.
+            refreshTokenRepository.deleteByAccount(account);
+        }
         return ResponseEntity.ok(mapper.toResponseDTO(account));
     }
 

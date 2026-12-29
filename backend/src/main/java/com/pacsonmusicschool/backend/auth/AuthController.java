@@ -7,7 +7,6 @@ import com.pacsonmusicschool.backend.auth.refreshToken.RefreshTokenRequestDTO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,12 +33,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<String> logout(@RequestBody RefreshTokenRequestDTO refreshTokenRequest) {
-        authService.revokeByToken(refreshTokenRequest.getRefreshToken());
-        return ResponseEntity.ok("Logout successfull");
-    }
-
-    @GetMapping("/logout-success")
-    public ResponseEntity<String> logoutSuccess() {
-        return ResponseEntity.ok("Logout succefull");
+        authService.logout(refreshTokenRequest.getRefreshToken());
+        return ResponseEntity.ok("Logout successful");
     }
 }
