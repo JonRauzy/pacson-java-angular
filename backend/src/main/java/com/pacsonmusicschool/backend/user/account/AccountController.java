@@ -5,6 +5,7 @@ import com.pacsonmusicschool.backend.user.account.DTOs.AccountBaseDTO;
 import com.pacsonmusicschool.backend.user.account.DTOs.AccountRequestDTO;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
@@ -21,6 +22,11 @@ public class AccountController {
         this.service = service;
     }
 
+    // GET AUTHENTICATED ACCOUNT
+    @GetMapping("/me")
+    public ResponseEntity<Account> getAccount(@AuthenticationPrincipal Account account) {
+        return ResponseEntity.ok(account);
+    }
 
     // GET ALL ACCOUNT (list of accounts) SIMPLE
     @GetMapping
@@ -29,7 +35,7 @@ public class AccountController {
         return ResponseEntity.ok().body(accounts);
     }
 
-    // GET ALL ACCOUNT (list of accounts) WITH RELATIONAL DATABSE (usefull?)
+    // TOTO ? GET ALL ACCOUNT (list of accounts) WITH RELATIONAL DATABASE (usefull?)
 
 
     // GET BASE ACCOUNT BY ID (id)
@@ -53,26 +59,9 @@ public class AccountController {
         return ResponseEntity.ok().body(accounts);
     }
 
-    // GET BASE ACCOUNT BY ROLE(string)
-    private Role parseRole(String str) {
-        if (str == null) {
-            return null;
-        }
-        // is str is not a value of Role throw exception
-        try {
-            return Role.valueOf(str.toUpperCase());
-        } catch (IllegalArgumentException _) {
-            return null;
-        }
-    }
-
     @GetMapping("/role/{role}")
-    public ResponseEntity<?> findAccountsWithRole(@PathVariable String role) {
-        Role _role = this.parseRole(role);
-        if (_role == null) {
-            return ResponseEntity.badRequest().body("The role " + role + " does not exists.");
-        }
-        List<AccountBaseDTO> accounts = service.findAccountsWithRole(_role);
+    public ResponseEntity<?> findAccountsByRole(@PathVariable String role) {
+        List<AccountBaseDTO> accounts = service.findAccountsByRole(role);
         return ResponseEntity.ok().body(accounts);
     }
 
@@ -84,7 +73,6 @@ public class AccountController {
         }
         AccountBaseDTO account = service.findAccountByEmail(email);
         return ResponseEntity.ok().body(account);
-
     }
 
     // CREATE ACCOUNT (object)
@@ -128,14 +116,8 @@ public class AccountController {
 
     // PATCH SET ROLE
     @PatchMapping("/role")
-    public ResponseEntity<?> setRole(@RequestParam Long id, @RequestParam String role) {
-        try {
-            Role.valueOf(role.toUpperCase());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body("Role " + role + " does not exist.");
-        }
-       AccountBaseDTO account = service.setRole(id, role);
-        return ResponseEntity.ok().body(account);
+    public ResponseEntity<AccountBaseDTO> setRole(@RequestParam Long id, @RequestParam String role) {
+        return ResponseEntity.ok(service.setRole(id, role));
     }
 
 }
