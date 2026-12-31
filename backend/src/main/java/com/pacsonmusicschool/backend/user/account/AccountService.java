@@ -7,6 +7,8 @@ import com.pacsonmusicschool.backend.user.account.DTOs.AccountRequestDTO;
 import com.pacsonmusicschool.backend.common.exception.builder.ErrorCode;
 import com.pacsonmusicschool.backend.common.exception.NotFoundException;
 import com.pacsonmusicschool.backend.user.student.*;
+import com.pacsonmusicschool.backend.user.teacher.DTOs.CreateTeacherRequestDTO;
+import com.pacsonmusicschool.backend.user.teacher.TeacherService;
 import org.aspectj.asm.internal.Relationship;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,28 +26,42 @@ public class AccountService {
 
     private final AccountRepository repo;
     private final StudentService studentService;
+    private final TeacherService teacherService;
     private final AccountMapper mapper;
     private final PasswordEncoder encoder;
 
-    public AccountService(AccountRepository repo, AccountMapper mapper, StudentService studentService, PasswordEncoder encoder) {
+    public AccountService(AccountRepository repo, AccountMapper mapper, StudentService studentService, TeacherService teacherService, PasswordEncoder encoder) {
         this.repo = repo;
         this.mapper = mapper;
         this.studentService = studentService;
+        this.teacherService = teacherService;
         this.encoder = encoder;
     }
 
-    // UTILITY METHODS.
-    private Role parseRole(String str) {
+    // PARSE ROLE METHODS.
+    // createAccount, setRole.
+    private Role parseRoleOrDefault(String str) {
         if (str == null) {
             return Role.STUDENT;
         }
-        // is str is not a value of Role throw exception
+        // If str is not a value of Role throw exception.
         try {
             return Role.valueOf(str.toUpperCase());
         } catch (IllegalArgumentException _) {
             return Role.STUDENT;
         }
     }
+    // END PARSE ROLE METHODS.
+
+    // findAccountByRole.
+    private Role parseRoleOrThrow(String str) {
+        try {
+            return Role.valueOf(str.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessRuleException(ErrorCode.INVALID_ROLE, "Role " + str + " does not exist.");
+        }
+    }
+
 
     // FIND ALL ACCOUNT (list of accounts) SIMPLE
     public List<AccountBaseDTO> findAllAccounts() {
@@ -86,17 +102,17 @@ public class AccountService {
     }
 
     // FIND ACCOUNTS BY ROLE(Role)
-    public List<AccountBaseDTO> findAccountsWithRole(Role role) {
+    public List<AccountBaseDTO> findAccountsByRole(String str) {
+        Role role = this.parseRoleOrThrow(str);
         List<Account> accounts = repo.findByRole(role);
         return accounts.stream().map(mapper::toResponseDTO).collect(Collectors.toList());
     }
 
     // PATCH SWITCH ACTIVE ACCOUNT
-    @Transactional
-    public ResponseEntity switchAccountActive(Long id, Boolean active){
+    public ResponseEntity switchAccountActive(Long id, Boolean active) {
         Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
         account.setActive(active);
-        account.setAnonymizedAt(active? null:Instant.now());
+        account.setAnonymizedAt(active ? null : Instant.now());
         repo.save(account);
         return ResponseEntity.ok(mapper.toResponseDTO(account));
     }
@@ -104,7 +120,7 @@ public class AccountService {
     // PATCH SET ROLE ACCOUNT.
     public AccountBaseDTO setRole(Long id, String str) {
         Account account = repo.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + id));
-        Role role = this.parseRole(str);
+        Role role = this.parseRoleOrDefault(str);
         account.setRole(role);
         account.setUpdatedAt(Instant.now());
         repo.save(account);
@@ -116,14 +132,14 @@ public class AccountService {
     public AccountBaseDTO createAccount(AccountRequestDTO accountDTO) {
         // Account.
         /*
-          this.firstName = firstName;
+          this.firstName = String;
         this.lastName = lastName;
         this.telephone = telephone;
         this.password: password not hashed,
         this.email = email;
         this.role = role;
         */
-        Role role = this.parseRole(accountDTO.getRole());
+        Role role = this.parseRoleOrDefault(accountDTO.getRole());
         String pwd = encoder.encode(accountDTO.getPassword());
         Account account = new Account(
                 accountDTO.getFirstName(),
@@ -132,15 +148,14 @@ public class AccountService {
                 accountDTO.getEmail(),
                 role);
         account.setPassword(pwd);
-        account.setActive(false);
+        account.setActive(role == Role.TEACHER);
         // == Privacy == //
         // Boolean PrivacyPolicyAcceptedAt.
         if (accountDTO.getPrivacyPolicyAcceptedAt()) {
             account.setPrivacyPolicyAcceptedAt(Instant.now());
             // TODO Implement Privacy Policy Version logic.
             account.setPrivacyPolicyVersion("1");
-        }
-        else{
+        } else {
             throw new BusinessRuleException(ErrorCode.BAD_CREDENTIAL, "Privacy Policy must be accepted.");
         }
 
@@ -152,7 +167,12 @@ public class AccountService {
                 studentService.createAdultFor(accountSaved);
                 return mapper.toResponseDTO(accountSaved);
             }
-            // TODO Create a teacher id type == TEACHER
+            // Create a teacher if type == TEACHER
+            if (accountSaved.getRole() == Role.TEACHER) {
+                CreateTeacherRequestDTO teacher = new CreateTeacherRequestDTO(accountSaved.getId(), "No bio for the moment");
+                teacherService.createTeacher(teacher);
+                return mapper.toResponseDTO(accountSaved);
+            }
             return mapper.toResponseDTO(accountSaved);
         } catch (DataIntegrityViolationException e) {
             throw new DataIntegrityViolationException(e.getMessage());
