@@ -1,5 +1,6 @@
 package com.pacsonmusicschool.backend.security.filters;
 
+import com.pacsonmusicschool.backend.common.exception.BadTokenException;
 import com.pacsonmusicschool.backend.security.JwtUtils;
 import com.pacsonmusicschool.backend.user.account.Account;
 import com.pacsonmusicschool.backend.user.account.AccountRepository;
@@ -46,25 +47,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
             try {
-                // Only access tokens authenticate requests: a refresh token
-                // can never be used as a Bearer token.
                 if (JwtUtils.TYPE_ACCESS.equals(jwtUtils.getTokenType(token))) {
                     String email = jwtUtils.getSubject(token);
                     accountRepository.findByEmail(email).ifPresent(this::authenticate);
                 }
             } catch (JwtException | IllegalArgumentException e) {
-                // Invalid, expired or wrongly signed token: continue unauthenticated.
-                // The authorization rules will reject the request with 401/403
-                // instead of a 500.
+                throw new BadTokenException();
             }
         }
         filterChain.doFilter(request, response);
     }
 
     private void authenticate(Account account) {
-        // Deactivated (or not yet verified) accounts get no authentication,
-        // even with a valid token.
-        if (!Boolean.TRUE.equals(account.getActive())) {
+        if (!account.getActive()) {
             return;
         }
         SimpleGrantedAuthority authority = new SimpleGrantedAuthority(account.getRole().name());

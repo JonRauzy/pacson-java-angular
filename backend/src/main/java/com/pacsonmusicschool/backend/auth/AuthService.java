@@ -3,6 +3,7 @@ package com.pacsonmusicschool.backend.auth;
 import com.pacsonmusicschool.backend.auth.DTOs.LoginRequestDTO;
 import com.pacsonmusicschool.backend.auth.DTOs.LoginResponseDTO;
 import com.pacsonmusicschool.backend.auth.refreshToken.RefreshToken;
+import com.pacsonmusicschool.backend.auth.refreshToken.RefreshTokenHasher;
 import com.pacsonmusicschool.backend.auth.refreshToken.RefreshTokenRepository;
 import com.pacsonmusicschool.backend.common.exception.BadCredentialsException;
 import com.pacsonmusicschool.backend.common.exception.BadTokenException;
@@ -27,15 +28,15 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final RefreshTokenHasher refreshTokenHasher;
 
     public LoginResponseDTO login(LoginRequestDTO loginRequestDTO) {
         Account account = accountRepository.findByEmail(loginRequestDTO.getEmail())
                 .orElseThrow(BadCredentialsException::new);
 
-        if (!Boolean.TRUE.equals(account.getActive())
-                || !passwordEncoder.matches(loginRequestDTO.getPassword(), account.getPassword())) {
-            // Same error for unknown email, wrong password and inactive account:
-            // no information leaks about which case it is.
+        if (!account.getActive()
+                || !passwordEncoder.matches(loginRequestDTO.getPassword(), account.getPassword())
+        ) {
             throw new BadCredentialsException();
         }
 
@@ -50,7 +51,7 @@ public class AuthService {
     @Transactional
     public LoginResponseDTO refreshAccessToken(String rawRefreshToken) {
         RefreshToken refreshTokenEntity = refreshTokenRepository
-                .findByToken(passwordEncoder.encode(rawRefreshToken))
+                .findByToken(refreshTokenHasher.hash(rawRefreshToken))
                 .orElseThrow(BadTokenException::new);
 
         if (refreshTokenEntity.isRevoked()) {
@@ -80,7 +81,7 @@ public class AuthService {
 
     @Transactional
     public void revokeByToken(String rawToken) {
-        refreshTokenRepository.findByToken(passwordEncoder.encode(rawToken))
+        refreshTokenRepository.findByToken(refreshTokenHasher.hash(rawToken))
                 .ifPresent(token -> {
                     token.setRevoked(true);
                     refreshTokenRepository.save(token);

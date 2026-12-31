@@ -1,6 +1,7 @@
 package com.pacsonmusicschool.backend.security;
 
 import com.pacsonmusicschool.backend.auth.refreshToken.RefreshToken;
+import com.pacsonmusicschool.backend.auth.refreshToken.RefreshTokenHasher;
 import com.pacsonmusicschool.backend.auth.refreshToken.RefreshTokenRepository;
 import com.pacsonmusicschool.backend.user.account.Account;
 import io.jsonwebtoken.Claims;
@@ -9,9 +10,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -25,10 +24,8 @@ public class JwtUtils {
 
     public static final String TYPE_ACCESS = "access";
     public static final String TYPE_REFRESH = "refresh";
-    public final PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private RefreshTokenRepository refreshTokenRepository;
+    private final RefreshTokenHasher refreshTokenHasher;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     @Value("${app.jwt.secret}")
     String secretKey;
@@ -88,7 +85,7 @@ public class JwtUtils {
         RefreshToken refreshToken = new RefreshToken();
         refreshToken.setAccount(account);
         // Only the hash is stored, never the usable token itself.
-        refreshToken.setToken(passwordEncoder.encode(rawToken));
+        refreshToken.setToken(refreshTokenHasher.hash(rawToken));
         refreshToken.setExpiresAt(Instant.now().plusMillis(refreshExpiration));
         refreshToken.setRevoked(false);
         refreshTokenRepository.save(refreshToken);
