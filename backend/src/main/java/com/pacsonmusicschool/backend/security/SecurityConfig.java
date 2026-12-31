@@ -63,9 +63,13 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/v3/api-docs/**").permitAll()
 
+                        // TODO remove when we will write secured endpoints
+                        // You can uncomment this will authorise every request you test regardless
+                        // what the other requestMatcher are suppose to do
+                        // .requestMatchers("/api/v1/**").permitAll()
+                        // remove when we will write secured endpoints
+
                         // AUTH
-                        // Logout only revokes the refresh token given in the body,
-                        // so it is safe to keep it public (same as /refresh).
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
@@ -81,29 +85,27 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/account/{id}").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/account/active").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/account/inactive").hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/account").hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/account/{id}").hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/account/{id}").hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/account/{id}").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/account").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/account/{id}").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/account/{id}").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/account/{id}").authenticated()
 
-                        // CATALOG: reads are public, writes require ADMIN or TEACHER.
-                        .requestMatchers(HttpMethod.GET, "/api/v1/subject", "/api/v1/subject/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/subject").hasAnyAuthority("ADMIN", "TEACHER")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/subject", "/api/v1/subject/**").hasAnyAuthority("ADMIN", "TEACHER")
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/subject", "/api/v1/subject/**").hasAnyAuthority("ADMIN", "TEACHER")
+                        // SUBJECT
+                        .requestMatchers(HttpMethod.GET, "/api/v1/subject").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/subject/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/subject").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/subject/**").permitAll()
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/subject/**").permitAll()
 
-                        .requestMatchers(HttpMethod.GET, "/api/v1/room", "/api/v1/room/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/room").hasAnyAuthority("ADMIN", "TEACHER")
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/room", "/api/v1/room/**").hasAnyAuthority("ADMIN", "TEACHER")
+                        // ROOM
+                        .requestMatchers(HttpMethod.GET, "/api/v1/room").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/room/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/room").permitAll()
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/room").permitAll()
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/room/**").permitAll()
 
-                        .requestMatchers(HttpMethod.GET, "/api/v1/theme", "/api/v1/theme/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/theme").hasAnyAuthority("ADMIN", "TEACHER")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/theme", "/api/v1/theme/**").hasAnyAuthority("ADMIN", "TEACHER")
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/theme", "/api/v1/theme/**").hasAnyAuthority("ADMIN", "TEACHER")
-
-                        // Everything else (students, teachers, ...) requires authentication.
-                        .anyRequest().authenticated()
-                )
+                        // Everything else requires authentication.
+                        .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(loggingFilter, JwtAuthenticationFilter.class)
                 .addFilterBefore(authRateLimitFilter, JwtAuthenticationFilter.class)

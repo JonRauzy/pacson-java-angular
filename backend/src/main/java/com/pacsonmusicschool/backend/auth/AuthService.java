@@ -3,7 +3,6 @@ package com.pacsonmusicschool.backend.auth;
 import com.pacsonmusicschool.backend.auth.DTOs.LoginRequestDTO;
 import com.pacsonmusicschool.backend.auth.DTOs.LoginResponseDTO;
 import com.pacsonmusicschool.backend.auth.refreshToken.RefreshToken;
-import com.pacsonmusicschool.backend.auth.refreshToken.RefreshTokenHasher;
 import com.pacsonmusicschool.backend.auth.refreshToken.RefreshTokenRepository;
 import com.pacsonmusicschool.backend.common.exception.BadCredentialsException;
 import com.pacsonmusicschool.backend.common.exception.BadTokenException;
@@ -51,12 +50,10 @@ public class AuthService {
     @Transactional
     public LoginResponseDTO refreshAccessToken(String rawRefreshToken) {
         RefreshToken refreshTokenEntity = refreshTokenRepository
-                .findByToken(RefreshTokenHasher.hash(rawRefreshToken))
+                .findByToken(passwordEncoder.encode(rawRefreshToken))
                 .orElseThrow(BadTokenException::new);
 
         if (refreshTokenEntity.isRevoked()) {
-            // A revoked token was presented: possible token reuse (theft).
-            // Revoke every session of this account as a safety measure.
             refreshTokenRepository.deleteByAccount(refreshTokenEntity.getAccount());
             throw new BadTokenException();
         }
@@ -83,7 +80,7 @@ public class AuthService {
 
     @Transactional
     public void revokeByToken(String rawToken) {
-        refreshTokenRepository.findByToken(RefreshTokenHasher.hash(rawToken))
+        refreshTokenRepository.findByToken(passwordEncoder.encode(rawToken))
                 .ifPresent(token -> {
                     token.setRevoked(true);
                     refreshTokenRepository.save(token);
